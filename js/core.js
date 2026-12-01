@@ -72,7 +72,16 @@
     const r = c.getBoundingClientRect();
     c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
   });
-  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .12 });
+  /* Aparición al hacer scroll; lo que entra a la vez aparece en cascada (80 ms) */
+  const io = new IntersectionObserver(es => {
+    let n = 0;
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      const el = e.target;
+      setTimeout(() => el.classList.add('in'), n++ * 80);
+    }
+  }, { threshold: .12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
   /* ---------------------------------------------------------------------------

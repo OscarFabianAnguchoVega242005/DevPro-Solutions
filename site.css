@@ -3649,7 +3649,473 @@ footer p,
   }
 }
 
-/* 18. REDUCED MOTION -------------------------------------------------------- */
+/* 18. EFECTOS (PÁGINA PÚBLICA) ---------------------------------------------- */
+/* Clases en <html> (js/boot.js + js/fx.js):
+   .fx = JS activo · .fx-loading = intro en curso · .fx-ready = intro terminada
+   .fx-skip = sin intro · .fx-cursor-on = cursor personalizado visible */
+
+/* Barra de scroll y selección con la paleta de la marca */
+html {
+  scrollbar-color: rgba(168, 85, 247, .55) var(--bg);
+}
+
+::selection {
+  background: rgba(168, 85, 247, .45);
+  color: #fff;
+}
+
+/* 18.1 Intro (logo + anillo de progreso + telón) */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background:
+    radial-gradient(520px 360px at 50% 44%, rgba(168, 85, 247, .18), transparent 70%),
+    radial-gradient(420px 300px at 58% 60%, rgba(6, 182, 212, .08), transparent 70%),
+    var(--bg);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path .95s cubic-bezier(.77, 0, .18, 1), visibility 0s .95s;
+}
+
+html:not(.fx) .loader,
+.fx-skip .loader {
+  display: none;
+}
+
+.fx-ready .loader {
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+}
+
+.loader > * {
+  transition: transform .6s var(--ease), opacity .45s;
+}
+
+.fx-ready .loader > * {
+  transform: translateY(-28px) scale(.96);
+  opacity: 0;
+}
+
+.ld-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+}
+
+.ld-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.ld-track,
+.ld-arc,
+.ld-spin {
+  fill: none;
+}
+
+.ld-track {
+  stroke: rgba(168, 85, 247, .14);
+  stroke-width: 3;
+}
+
+/* 2πr = 339.3 → el arco se completa según --p (0 a 1) que pone fx.js */
+.ld-arc {
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 339.3;
+  stroke-dashoffset: calc(339.3px * (1 - var(--p, 0)));
+  filter: drop-shadow(0 0 6px rgba(168, 85, 247, .75));
+}
+
+.ld-spin {
+  stroke: rgba(6, 182, 212, .55);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 26 250;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ldSpin 1.3s linear infinite;
+}
+
+.ld-core img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  border: 2px solid rgba(168, 85, 247, .5);
+  box-shadow: 0 0 30px rgba(168, 85, 247, .35);
+  animation: ldPulse 1.6s ease-in-out infinite;
+}
+
+.ld-name {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  animation: ldUp .8s .25s var(--ease) backwards;
+}
+
+.ld-name span {
+  color: var(--violet);
+}
+
+.ld-pct {
+  font: 500 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .3em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ldSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ldPulse {
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 46px rgba(168, 85, 247, .55);
+  }
+}
+
+@keyframes ldUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* 18.2 Entrada del hero (en pausa mientras dura la intro) */
+.fx .hero > .tag,
+.fx .hero > .lead,
+.fx .hero > .cta,
+.fx .hero > .stats {
+  animation: heroUp .9s var(--ease) backwards;
+}
+
+.fx .hero > .tag {
+  animation-delay: .05s;
+}
+
+.fx .hero > .lead {
+  animation-delay: .45s;
+}
+
+.fx .hero > .cta {
+  animation-delay: .6s;
+}
+
+.fx .hero > .stats {
+  animation-delay: .75s;
+}
+
+.fx-loading .hero > *,
+.fx-loading .hero h1 .w {
+  animation-play-state: paused;
+}
+
+@keyframes heroUp {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+    filter: blur(6px);
+  }
+}
+
+/* Titular que se descifra: ancho fijo mientras cambian los caracteres */
+.hero h1 em.scr {
+  display: inline-block;
+  white-space: pre;
+  text-align: left;
+}
+
+.hero h1 .caret {
+  display: inline-block;
+  width: .07em;
+  height: .8em;
+  margin-left: .08em;
+  vertical-align: -.04em;
+  border-radius: 2px;
+  background: linear-gradient(var(--cyan), var(--pink));
+  box-shadow: 0 0 12px rgba(6, 182, 212, .7);
+  animation: caretBlink 1s steps(1) infinite;
+}
+
+.hero h1 .caret.out {
+  opacity: 0;
+  transition: opacity .6s;
+}
+
+@keyframes caretBlink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 4 cifras: los números no bailan al contar */
+.stats {
+  grid-template-columns: repeat(4, auto);
+}
+
+.stats b {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .stats {
+    grid-template-columns: repeat(2, auto);
+    row-gap: 1.2rem;
+  }
+}
+
+/* 18.3 Cinta de servicios en movimiento */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  padding: 1.15rem 0;
+  border-block: 1px solid var(--border);
+  background: linear-gradient(90deg, rgba(168, 85, 247, .07), rgba(6, 182, 212, .05), rgba(236, 72, 153, .07));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.mq-track {
+  display: flex;
+  width: max-content;
+  animation: mq 42s linear infinite;
+}
+
+.marquee:hover .mq-track {
+  animation-play-state: paused;
+}
+
+.mq-group {
+  display: flex;
+  flex-shrink: 0;
+  list-style: none;
+}
+
+.mq-group li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2rem;
+  padding-right: 2rem;
+  font-family: var(--serif);
+  font-size: clamp(1.35rem, 3vw, 2.1rem);
+  font-style: italic;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(240, 244, 255, .38);
+}
+
+/* alterna: relleno con degradado / solo contorno */
+.mq-group li:nth-child(odd) {
+  background: linear-gradient(90deg, var(--violet), var(--cyan), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 0;
+}
+
+.mq-group li::after {
+  content: "✦";
+  font-style: normal;
+  font-size: .55em;
+  color: var(--cyan);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 0 12px rgba(6, 182, 212, .75);
+}
+
+@keyframes mq {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* 18.4 Menú: subrayado animado y sección activa */
+.links a {
+  position: relative;
+}
+
+.links a::after {
+  content: "";
+  position: absolute;
+  left: .2rem;
+  right: .2rem;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform .35s var(--ease);
+}
+
+.links a:hover::after,
+.links a.is-active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.links a.is-active,
+.nm-links a.is-active {
+  color: var(--text);
+}
+
+/* 18.5 Botones magnéticos (fx.js usa la propiedad `translate`) */
+.fx .btn[data-magnetic] {
+  transition: transform .2s var(--ease), box-shadow .3s, border-color .3s, background .3s, translate .45s var(--ease);
+}
+
+.fx .spot-nav[data-magnetic] {
+  transition: border-color .25s, transform .25s, opacity .25s, translate .45s var(--ease);
+}
+
+/* 18.6 Inclinación 3D (fx.js pone --rx/--ry según el ratón) */
+@media (hover: hover) and (pointer: fine) {
+  .fx .tile.reveal.in:hover {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
+    transition: opacity .7s var(--ease), transform .18s ease-out, box-shadow .45s var(--ease), border-color .45s;
+  }
+  .fx .spot-card.active:hover,
+  .fx .spot.is-grid .spot-card:hover {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    transition: opacity .45s var(--ease), transform .18s ease-out, border-color .45s, box-shadow .45s;
+  }
+}
+
+/* 18.7 Cursor: punto + anillo + estela (el del sistema se mantiene) */
+.fx-cur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9000;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity .3s;
+  will-change: transform;
+}
+
+.fx-cursor-on .fx-cur {
+  opacity: 1;
+}
+
+.fx-dot {
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+.fx-ring {
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid rgba(168, 85, 247, .75);
+  transition: opacity .3s, width .3s var(--ease), height .3s var(--ease), border-color .3s, background-color .3s;
+}
+
+.fx-ring.is-hover {
+  width: 64px;
+  height: 64px;
+  border-color: rgba(236, 72, 153, .85);
+  background-color: rgba(236, 72, 153, .07);
+}
+
+.fx-ring.is-down {
+  width: 26px;
+  height: 26px;
+}
+
+.fx-cursor-on .fx-ring.is-text {
+  opacity: 0;
+}
+
+.fx-trail {
+  width: 8px;
+  height: 8px;
+}
+
+/* 18.8 Botón de sonido (footer) */
+.sfx-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 34px;
+  padding: .3rem .85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, .03);
+  color: var(--muted);
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+  transition: color .25s, border-color .25s, box-shadow .25s;
+}
+
+.sfx-toggle:hover {
+  color: var(--text);
+  border-color: var(--violet);
+}
+
+.sfx-toggle[aria-pressed="true"] {
+  color: var(--cyan);
+  border-color: rgba(6, 182, 212, .6);
+  box-shadow: 0 0 16px rgba(6, 182, 212, .22);
+}
+
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.eq i {
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.sfx-toggle[aria-pressed="true"] .eq i {
+  animation: eq .9s ease-in-out infinite;
+}
+
+.sfx-toggle[aria-pressed="true"] .eq i:nth-child(2) {
+  animation-delay: -.3s;
+}
+
+.sfx-toggle[aria-pressed="true"] .eq i:nth-child(3) {
+  animation-delay: -.6s;
+}
+
+@keyframes eq {
+  50% {
+    height: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .sfx-toggle {
+    min-height: 44px;
+  }
+}
+
+/* 19. REDUCED MOTION -------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -3669,6 +4135,20 @@ footer p,
   .hero > * {
     transform: none;
     opacity: 1;
+  }
+  /* sin intro, sin cursor; la cinta se queda quieta y centrada */
+  .loader,
+  .fx-cursor {
+    display: none !important;
+  }
+  .mq-track,
+  .mq-group {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mq-group[aria-hidden="true"] {
+    display: none;
   }
 }
 

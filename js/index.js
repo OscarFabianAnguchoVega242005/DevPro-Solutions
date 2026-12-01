@@ -195,7 +195,8 @@
       created_at: new Date().toISOString()
     });
     b.disabled = false; b.classList.remove('is-loading');
-    if (error) { if (lbl) lbl.textContent = 'Enviar solicitud →'; toast(sendErrMsg(error), 'err'); return; }
+    if (error) { if (lbl) lbl.textContent = 'Enviar solicitud →'; toast(sendErrMsg(error), 'err'); window.FX?.play('err'); return; }
+    window.FX?.play('ok');
     b.classList.add('is-sent'); if (lbl) lbl.textContent = '¡Enviado!';
     e.target.reset(); if (svcField) svcField.value = ''; if (count) count.textContent = `0 / ${MAX}`;
     toast('¡Solicitud enviada! Te respondo pronto.');
