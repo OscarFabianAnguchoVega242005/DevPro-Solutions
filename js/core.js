@@ -87,6 +87,22 @@
     if (subEl) subEl.textContent = `Total: ${w.reduce((a, b) => a + b.count, 0)} en 8 semanas`;
   };
 
+  /* Separa los emojis de un texto respetando los compuestos (🗓️, 👨‍👩‍👧, 👍🏽) */
+  const emojiList = s => {
+    const t = String(s || '').trim();
+    if (!t) return [];
+    if (window.Intl && Intl.Segmenter) {
+      return [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(t)].map(x => x.segment).filter(g => g.trim());
+    }
+    return t.match(/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|\S/gu) || [];
+  };
+
+  /* Icono de una mini app: el 1.er emoji grande y, si hay 2.º, como insignia en la esquina */
+  const appIcon = (s, fallback = '📱') => {
+    const [main, extra] = emojiList(s);
+    return [h('span', { class: 'ico-main', text: main || fallback }), extra ? h('span', { class: 'ico-badge', text: extra }) : null];
+  };
+
   /* Copiar al portapapeles con aviso */
   const copyText = async (txt, what = 'Texto') => {
     try { await navigator.clipboard.writeText(txt); toast(`${what} copiado`); }
@@ -119,7 +135,7 @@
 
   window.App = {
     sb, cfg, $, h, toast, safeHttp, safeAvatar, info, onUser, sendErrMsg,
-    weekSeries, renderWeekChart, copyText, closeSide: () => setSide(false)
+    weekSeries, renderWeekChart, copyText, emojiList, appIcon, closeSide: () => setSide(false)
   };
 
   /* Scroll: progreso, hero que se desvanece, barra que se contrae */

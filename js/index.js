@@ -251,7 +251,7 @@
       return h('article', { class: `app-card ac-${ACCENTS[i % ACCENTS.length]}`, role: 'listitem', 'data-spot': true },
         h('div', { class: 'app-top' },
           h('div', { class: 'app-ico', 'aria-hidden': 'true' },
-            img ? h('img', { src: img, alt: '', loading: 'lazy', width: '64', height: '64' }) : (a.emoji || '📱')),
+            img ? h('img', { src: img, alt: '', loading: 'lazy', width: '64', height: '64' }) : App.appIcon(a.emoji)),
           h('div', { class: 'app-head' },
             h('h3', { text: a.nombre }),
             h('div', { class: 'app-tags' },

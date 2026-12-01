@@ -375,7 +375,7 @@
     c.replaceChildren(...apps.map(a => {
       const url = safeHttp(a.apk_url);
       return h('div', { class: 'app-item' + (a.id === editingApp ? ' editing' : '') },
-        h('span', { class: 'ai-ico', 'aria-hidden': 'true', text: a.emoji || '📱' }),
+        h('span', { class: 'ai-ico', 'aria-hidden': 'true' }, App.appIcon(a.emoji)),
         h('div', { class: 'ai-info' },
           h('b', { text: a.nombre }),
           h('span', { class: 'ai-desc', text: a.descripcion || 'Sin descripción' }),
