@@ -195,15 +195,22 @@
 </section>
 
 <section class="sec" id="apps">
-  <p class="label reveal">Mini Apps</p>
-  <h2 class="reveal">Aplicaciones gratis <em>para tu día a día.</em></h2>
-  <p class="note reveal">📱 Solo Android. Al descargar, el navegador pedirá confirmación: elige «Descargar de todos modos».</p>
-  <div class="spot reveal" id="appsCarousel">
-    <button class="spot-nav prev" id="appsPrev" type="button" aria-label="App anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="spot-track" id="appsTrack" tabindex="0" role="list" aria-label="Mini aplicaciones">
-      <p class="note">Cargando aplicaciones…</p>
+  <div class="apps-wrap">
+    <div class="apps-intro reveal">
+      <p class="label">Mini Apps</p>
+      <h2>Aplicaciones gratis <em>para tu día a día.</em></h2>
+      <p class="apps-lead">Herramientas sencillas para tu celular Android que puedes descargar e instalar sin costo.</p>
+      <ol class="install" aria-label="Cómo instalar una app">
+        <li><span class="in-n" aria-hidden="true">1</span><span class="in-txt"><b>Descarga</b><span>Toca «Descargar APK» desde tu celular Android.</span></span></li>
+        <li><span class="in-n" aria-hidden="true">2</span><span class="in-txt"><b>Confirma</b><span>El navegador pedirá confirmación: elige «Descargar de todos modos».</span></span></li>
+        <li><span class="in-n" aria-hidden="true">3</span><span class="in-txt"><b>Instala y úsala</b><span>Abre el archivo; si Android lo pide, permite instalar apps de esta fuente.</span></span></li>
+      </ol>
+      <p class="apps-pc" id="appsPc" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>¿Estás en el computador? Abre esta página desde tu celular Android para instalarlas.</span></p>
     </div>
-    <button class="spot-nav next" id="appsNext" type="button" aria-label="App siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="apps-list reveal" id="appsTrack" role="list" aria-label="Mini aplicaciones" aria-busy="true">
+      <div class="app-card is-skel" aria-hidden="true"><div class="app-top"><div class="app-ico"></div><div class="app-head"><i></i><i></i></div></div><i></i><i></i></div>
+      <div class="app-card is-skel" aria-hidden="true"><div class="app-top"><div class="app-ico"></div><div class="app-head"><i></i><i></i></div></div><i></i><i></i></div>
+    </div>
   </div>
 </section>
 

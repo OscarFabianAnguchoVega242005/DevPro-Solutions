@@ -215,87 +215,54 @@
   });
 
   /* ---------------------------------------------------------------------------
-     Spotlight Carousel — mini apps (todo el contenido se inserta como texto)
+     Mini apps — tarjetas tipo tienda (todo el contenido se inserta como texto)
      --------------------------------------------------------------------------- */
   (async () => {
-    const track = $('#appsTrack'), prev = $('#appsPrev'), next = $('#appsNext'), wrap = $('#appsCarousel');
-    if (!track) return;
-    const { data } = await sb.from('apps').select('*').order('created_at', { ascending: false });
+    const list = $('#appsTrack');
+    if (!list) return;
+    const pc = $('#appsPc');
+    if (pc && !/Android/i.test(navigator.userAgent)) pc.hidden = false;
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const dlIcon = () => {
+      const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+      for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+      p.setAttribute('d', 'M12 4v11M7 10l5 5 5-5M5 20h14');
+      s.append(p);
+      return s;
+    };
+
+    const { data, error } = await sb.from('apps').select('*').order('created_at', { ascending: false });
+    list.removeAttribute('aria-busy');
     const rows = (data || []).filter(a => a && a.nombre);
-    if (!rows.length) {
-      track.replaceChildren(h('p', { class: 'note', text: 'Próximamente apps disponibles.' }));
-      wrap.classList.add('is-grid');
-      if (prev) prev.hidden = true;
-      if (next) next.hidden = true;
+    if (error || !rows.length) {
+      list.replaceChildren(h('div', { class: 'apps-empty' },
+        h('span', { class: 'apps-empty-ico', 'aria-hidden': 'true', text: '📱' }),
+        h('p', { text: error ? 'No se pudieron cargar las apps. Intenta de nuevo más tarde.' : 'Muy pronto habrá apps disponibles aquí.' })));
       return;
     }
-    track.replaceChildren(...rows.map(a => {
+
+    const ACCENTS = ['violet', 'cyan', 'pink'], NEW_MS = 45 * 864e5;
+    const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es', { month: 'short', year: 'numeric' }); };
+    list.replaceChildren(...rows.map((a, i) => {
       const img = safeHttp(a.icono), url = safeHttp(a.apk_url);
-      return h('article', { class: 'spot-card', role: 'listitem' },
-        h('div', { class: 'ico' }, img ? h('img', { src: img, alt: '', loading: 'lazy' }) : (a.emoji || '📱')),
-        h('h3', { text: a.nombre }), h('p', { text: a.descripcion || '' }),
-        url ? h('a', { class: 'btn main', href: url, rel: 'noopener noreferrer', text: '⬇ Descargar APK' })
-            : h('span', { class: 'note', text: 'Descarga no disponible' }));
+      const isNew = a.created_at && Date.now() - new Date(a.created_at) < NEW_MS;
+      const date = a.created_at ? when(a.created_at) : '';
+      return h('article', { class: `app-card ac-${ACCENTS[i % ACCENTS.length]}`, role: 'listitem', 'data-spot': true },
+        h('div', { class: 'app-top' },
+          h('div', { class: 'app-ico', 'aria-hidden': 'true' },
+            img ? h('img', { src: img, alt: '', loading: 'lazy', width: '64', height: '64' }) : (a.emoji || '📱')),
+          h('div', { class: 'app-head' },
+            h('h3', { text: a.nombre }),
+            h('div', { class: 'app-tags' },
+              h('span', { class: 'app-tag', text: 'Android' }),
+              h('span', { class: 'app-tag free', text: 'Gratis' }),
+              isNew ? h('span', { class: 'app-tag new', text: 'Nueva' }) : null))),
+        a.descripcion ? h('p', { class: 'app-desc', text: a.descripcion }) : null,
+        h('div', { class: 'app-foot' },
+          h('span', { class: 'app-date', text: date ? 'Publicada · ' + date : '' }),
+          url ? h('a', { class: 'btn main app-dl', href: url, rel: 'noopener noreferrer', 'aria-label': `Descargar ${a.nombre} (APK)` }, dlIcon(), 'Descargar APK')
+              : h('span', { class: 'app-na', text: 'Descarga no disponible' })));
     }));
-
-    if (rows.length <= 3) {
-      wrap.classList.add('is-grid');
-      if (prev) prev.hidden = true;
-      if (next) next.hidden = true;
-      return;
-    }
-    if (prev) prev.hidden = false;
-    if (next) next.hidden = false;
-
-    const gap = () => parseFloat(getComputedStyle(track).columnGap) || 0;
-    const step = () => {
-      const c = track.querySelector('.spot-card');
-      return c ? c.getBoundingClientRect().width + gap() : track.clientWidth;
-    };
-    const go = dir => track.scrollBy({ left: dir * step(), behavior: 'smooth' });
-    if (prev) prev.addEventListener('click', () => go(-1));
-    if (next) next.addEventListener('click', () => go(1));
-    track.addEventListener('keydown', e => {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-    });
-
-    /* Resalta la tarjeta centrada y atenúa las flechas en los extremos */
-    let raf = 0;
-    const reflect = () => {
-      const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
-      let best = null, bd = Infinity;
-      track.querySelectorAll('.spot-card').forEach(c => {
-        const r = c.getBoundingClientRect();
-        const d = Math.abs(r.left + r.width / 2 - mid);
-        if (d < bd) { bd = d; best = c; }
-      });
-      track.querySelectorAll('.spot-card.active').forEach(c => c.classList.remove('active'));
-      if (best) best.classList.add('active');
-      const max = track.scrollWidth - track.clientWidth;
-      if (prev) prev.classList.toggle('dim', track.scrollLeft <= 1);
-      if (next) next.classList.toggle('dim', track.scrollLeft >= max - 1);
-    };
-    track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(reflect); }, { passive: true });
-    addEventListener('resize', reflect, { passive: true });
-
-    /* Arrastre solo con ratón (pointer capture); el tacto usa el scroll nativo */
-    let down = false, sx = 0, sl = 0, pid = null;
-    track.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' || e.target.closest('a, button')) return;
-      down = true; sx = e.clientX; sl = track.scrollLeft; pid = e.pointerId;
-      track.setPointerCapture(pid); track.classList.add('dragging');
-    });
-    track.addEventListener('pointermove', e => { if (down) track.scrollLeft = sl - (e.clientX - sx); });
-    const end = () => {
-      if (!down) return;
-      down = false;
-      if (pid != null && track.hasPointerCapture(pid)) track.releasePointerCapture(pid);
-      pid = null; track.classList.remove('dragging');
-    };
-    track.addEventListener('pointerup', end);
-    track.addEventListener('pointercancel', end);
-
-    reflect();
   })();
 })();
