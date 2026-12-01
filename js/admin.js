@@ -1,12 +1,12 @@
 /* admin.js — Client Desk de administración (todo el DOM se construye con nodos de texto) */
 (() => {
   'use strict';
-  const { sb, $, h, toast, safeHttp, safeAvatar, info, onUser } = App;
+  const { sb, $, h, toast, safeHttp, safeAvatar, info, onUser, weekSeries, renderWeekChart, copyText } = App;
 
-  let all = [], filter = 'todos', search = '', curId = null, apps = [], bootId = null, channel = null, wired = false;
+  let all = [], filter = 'todos', search = '', curId = null, apps = [], bootId = null, channel = null, wired = false, editingApp = null;
   const mq = matchMedia('(max-width: 900px)');
-  const desk = () => $('#dash');
   const modal = () => $('#modal');
+  const BASE_TITLE = document.title;
 
   /* Foto de cliente: solo https y hostname terminado en .googleusercontent.com (core.js) */
   const avatarEl = (foto, nombre) => {
@@ -47,20 +47,6 @@
     render();
   }
 
-  /* Serie de solicitudes por semana (8 semanas) */
-  const weekStart = d => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x; };
-  function series(n) {
-    const cur = weekStart(new Date()), arr = [];
-    for (let i = n - 1; i >= 0; i--) { const s = new Date(cur); s.setDate(s.getDate() - 7 * i); arr.push({ start: s, count: 0 }); }
-    const idx = new Map(arr.map((w, i) => [w.start.getTime(), i]));
-    for (const m of all) {
-      if (!m.created_at) continue;
-      const k = weekStart(new Date(m.created_at)).getTime();
-      if (idx.has(k)) arr[idx.get(k)].count++;
-    }
-    return arr;
-  }
-
   function renderKpis() {
     const total = all.length;
     const unread = all.filter(m => !m.leido).length;
@@ -69,47 +55,51 @@
     $('#sTotal').textContent = total; $('#sSinLeer').textContent = unread;
     $('#sProceso').textContent = proceso; $('#sCompletado').textContent = comp;
 
-    const w = series(8), last = w[w.length - 1].count, prev = w[w.length - 2].count, diff = last - prev;
+    const [prev, cur] = weekSeries(all, 2).map(w => w.count), diff = cur - prev;
     const t = $('#cTotal');
     t.className = 'kpi-chip' + (diff > 0 ? ' up' : diff < 0 ? ' down' : '');
-    t.textContent = diff > 0 ? `▲ +${diff} esta semana` : diff < 0 ? `▼ ${diff} esta semana` : '＝ sin cambios';
+    t.textContent = diff > 0 ? `▲ +${diff} vs. semana pasada` : diff < 0 ? `▼ ${diff} vs. semana pasada` : `${cur} esta semana`;
     $('#cSinLeer').textContent = total ? `${Math.round(unread / total * 100)}% del total` : '—';
     $('#cProceso').textContent = `${proceso} en curso`;
     const c = $('#cCompletado');
     c.className = 'kpi-chip' + (comp ? ' up' : '');
     c.textContent = total ? `${Math.round(comp / total * 100)}% del total` : '—';
+
+    /* sin leer: insignia del menú y título de la pestaña */
+    const sb2 = $('#sideUnread');
+    if (sb2) { sb2.textContent = String(unread); sb2.hidden = !unread; }
+    document.title = unread ? `(${unread}) ${BASE_TITLE}` : BASE_TITLE;
   }
 
-  const pad = n => String(n).padStart(2, '0');
-  function renderChart() {
-    const el = $('#chart'); if (!el) return;
-    const w = series(8), max = Math.max(1, ...w.map(x => x.count));
-    el.replaceChildren(...w.map((x, i) => {
-      const bar = h('div', { class: 'chart-bar' });
-      bar.style.setProperty('--h', String(Math.round(x.count / max * 100)));
-      bar.title = `${x.count} solicitud${x.count === 1 ? '' : 'es'}`;
-      return h('div', { class: 'chart-col' + (i === w.length - 1 ? ' now' : '') },
-        h('div', { class: 'chart-track' }, bar),
-        h('div', { class: 'chart-x', text: `${pad(x.start.getDate())}/${pad(x.start.getMonth() + 1)}` }));
-    }));
-    $('#chartSub').textContent = `Total: ${w.reduce((a, b) => a + b.count, 0)} en 8 semanas`;
-  }
+  const FILTERS = {
+    todos: () => true,
+    no_leidos: m => !m.leido,
+    pendiente: m => (m.estado || 'pendiente') === 'pendiente',
+    proceso: m => m.estado === 'proceso',
+    completado: m => m.estado === 'completado'
+  };
 
-  const filtered = () => all.filter(m => {
-    const okF = filter === 'todos'
-      || (filter === 'no_leidos' && !m.leido)
-      || (filter === 'pendiente' && (m.estado || 'pendiente') === 'pendiente')
-      || (filter === 'proceso' && m.estado === 'proceso')
-      || (filter === 'completado' && m.estado === 'completado');
-    const q = search.toLowerCase();
-    const okS = !q || (m.nombre && m.nombre.toLowerCase().includes(q)) || (m.email && m.email.toLowerCase().includes(q));
-    return okF && okS;
-  });
+  /* La búsqueda mira nombre, email, servicio, mensaje y teléfono (sin tildes ni mayúsculas) */
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const matches = (m, q) => !q || [m.nombre, m.email, m.servicio, m.mensaje, m.telefono].some(v => norm(v).includes(q));
+  const filtered = () => { const q = norm(search); return all.filter(m => FILTERS[filter](m) && matches(m, q)); };
+
+  /* Número de cada filtro (respetando la búsqueda) */
+  function renderCounts() {
+    const q = norm(search), base = all.filter(m => matches(m, q));
+    document.querySelectorAll('.seg-n').forEach(el => {
+      const f = FILTERS[el.dataset.n];
+      if (f) el.textContent = String(base.filter(f).length);
+    });
+  }
 
   function render() {
-    renderKpis(); renderChart();
+    renderKpis(); renderWeekChart($('#chart'), all, $('#chartSub')); renderCounts();
     const list = $('#cardGrid'), msgs = filtered();
-    if (!msgs.length) { list.replaceChildren(h('div', { class: 'empty-list', text: 'No hay solicitudes que coincidan.' })); return; }
+    if (!msgs.length) {
+      list.replaceChildren(h('div', { class: 'empty-list', text: search ? `Sin resultados para «${search}».` : 'No hay solicitudes en este filtro.' }));
+      return;
+    }
     list.replaceChildren(...msgs.map(buildReq));
   }
 
@@ -121,7 +111,7 @@
           h('div', { class: 'req-mail', text: m.email || '—' }))),
       h('div', { class: 'req-srv', text: '📋 ' + (m.servicio || 'Sin servicio') }),
       h('div', { class: 'req-prev', text: m.mensaje || 'Sin mensaje' }),
-      h('div', { class: 'req-foot' }, badge(m.estado || 'pendiente'), h('span', { class: 'req-time', text: fmt(m.created_at) })));
+      h('div', { class: 'req-foot' }, badge(m.estado || 'pendiente'), h('span', { class: 'req-time', 'data-ts': m.created_at || null, text: fmt(m.created_at) })));
     el.addEventListener('click', () => selectReq(m.id));
     return el;
   }
@@ -132,17 +122,26 @@
       h('span', { class: 'ebtn-icon', text: icon }), label);
   }
 
+  /* Botón pequeño para copiar un dato (email, teléfono) */
+  const copyBtn = (txt, what) => h('button', {
+    type: 'button', class: 'copy-btn', title: `Copiar ${what.toLowerCase()}`, 'aria-label': `Copiar ${what.toLowerCase()}`,
+    text: 'Copiar', onclick: ev => { ev.stopPropagation(); copyText(txt, what); }
+  });
+
   function buildDetail(m) {
     const head = h('div', { class: 'detail-head' }, avatarEl(m.foto, m.nombre),
       h('div', { class: 'dh-info' },
         h('div', { class: 'detail-name', text: m.nombre || 'Sin nombre' }),
-        h('div', { class: 'detail-mail', text: m.email || '—' }),
+        h('div', { class: 'detail-mail' }, h('span', { text: m.email || '—' }), m.email ? copyBtn(m.email, 'Email') : null),
         h('div', { class: 'detail-date', text: fmtFull(m.created_at) })),
       h('button', { type: 'button', class: 'detail-x', 'aria-label': 'Cerrar detalle', title: 'Cerrar', text: '✕', onclick: closeDetail }));
 
     const grid = h('div', { class: 'd-grid2' },
       h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'Servicio' }), h('div', { class: 'd-val', text: m.servicio || '—' })),
-      h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'WhatsApp' }), h('div', { class: 'd-val', text: m.telefono || '—' })));
+      h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'WhatsApp' }),
+        m.telefono
+          ? h('div', { class: 'd-val d-copy' }, h('span', { text: m.telefono }), copyBtn(m.telefono, 'Teléfono'))
+          : h('div', { class: 'd-val d-none', text: 'No indicado' })));
 
     const cuerpo = h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'Mensaje del cliente' }),
       h('div', { class: 'd-msg', text: m.mensaje || 'Sin mensaje' }));
@@ -352,38 +351,101 @@
     toast(checked ? '🟢 Apareces como disponible' : '⭕ No disponible');
   }
 
-  /* ── mini apps ── */
+  /* ── mini apps: publicar, editar y eliminar ── */
   async function loadApps() {
-    const { data } = await sb.from('apps').select('*').order('created_at', { ascending: false });
+    const { data, error } = await sb.from('apps').select('*').order('created_at', { ascending: false });
+    if (error) {
+      $('#appListAdmin').replaceChildren(h('p', { class: 'aa-note', text: 'No se pudieron cargar las apps.' }));
+      return;
+    }
     apps = data || [];
     renderApps();
   }
+
+  const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
   function renderApps() {
     const c = $('#appListAdmin');
-    if (!apps.length) { c.replaceChildren(h('p', { class: 'aa-note', text: 'No hay apps aún.' })); return; }
-    c.replaceChildren(...apps.map(a => h('div', { class: 'app-row' },
-      h('span', { class: 'app-row-name', text: (a.emoji || '📱') + ' ' + a.nombre }),
-      h('button', { type: 'button', class: 'btn-del', text: 'Eliminar', onclick: () => delApp(a.id) }))));
+    $('#appCount').textContent = apps.length ? `${apps.length} app${apps.length === 1 ? '' : 's'} en la web` : 'Ninguna todavía';
+    if (!apps.length) {
+      c.replaceChildren(h('div', { class: 'app-empty' }, h('span', { 'aria-hidden': 'true', text: '📦' }),
+        h('p', { text: 'Aún no has publicado apps. Usa el formulario para añadir la primera.' })));
+      return;
+    }
+    c.replaceChildren(...apps.map(a => {
+      const url = safeHttp(a.apk_url);
+      return h('div', { class: 'app-item' + (a.id === editingApp ? ' editing' : '') },
+        h('span', { class: 'ai-ico', 'aria-hidden': 'true', text: a.emoji || '📱' }),
+        h('div', { class: 'ai-info' },
+          h('b', { text: a.nombre }),
+          h('span', { class: 'ai-desc', text: a.descripcion || 'Sin descripción' }),
+          url ? h('a', { class: 'ai-link', href: url, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + hostOf(url) }) : null),
+        h('div', { class: 'ai-acts' },
+          h('button', { type: 'button', class: 'btn-tb', text: 'Editar', 'aria-label': `Editar ${a.nombre}`, onclick: () => startEdit(a) }),
+          h('button', { type: 'button', class: 'btn-tb danger', text: 'Eliminar', 'aria-label': `Eliminar ${a.nombre}`, onclick: () => delApp(a) })));
+    }));
   }
-  async function addApp() {
+
+  const APP_FIELDS = ['#appName', '#appEmoji', '#appDesc', '#appUrl'];
+
+  function startEdit(a) {
+    editingApp = a.id;
+    $('#appName').value = a.nombre || '';
+    $('#appEmoji').value = a.emoji || '';
+    $('#appDesc').value = a.descripcion || '';
+    $('#appUrl').value = a.apk_url || '';
+    $('#appFormTitle').textContent = `Editando «${a.nombre}»`;
+    $('#addAppBtn').textContent = '💾 Guardar cambios';
+    $('#cancelEditBtn').hidden = false;
+    $('#appFormPanel').classList.add('is-editing');
+    renderApps();
+    $('#appFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#appName').focus({ preventScroll: true });
+  }
+
+  function resetAppForm() {
+    editingApp = null;
+    APP_FIELDS.forEach(s => { $(s).value = ''; });
+    $('#appFormTitle').textContent = 'Publicar una app';
+    $('#addAppBtn').textContent = '➕ Añadir app';
+    $('#cancelEditBtn').hidden = true;
+    $('#appFormPanel').classList.remove('is-editing');
+    renderApps();
+  }
+
+  async function saveApp() {
+    const btn = $('#addAppBtn');
+    if (btn.disabled) return;
     const nombre = $('#appName').value.trim();
     const emoji = $('#appEmoji').value.trim();
     const desc = $('#appDesc').value.trim();
     const apk = safeHttp($('#appUrl').value.trim());
-    if (!nombre) { toast('El nombre es obligatorio', 'err'); return; }
-    if (!apk) { toast('La URL del APK debe ser una https válida', 'err'); return; }
-    const { error } = await sb.from('apps').insert({
-      nombre, emoji: emoji || '📱', descripcion: desc, apk_url: apk, created_at: new Date().toISOString()
-    });
-    if (error) { toast('No se pudo añadir la app', 'err'); return; }
-    ['#appName', '#appEmoji', '#appDesc', '#appUrl'].forEach(s => { $(s).value = ''; });
-    toast('App añadida');
-    loadApps();
+    if (!nombre) { toast('El nombre es obligatorio', 'err'); $('#appName').focus(); return; }
+    if (!apk) { toast('La URL del APK debe ser una dirección https válida', 'err'); $('#appUrl').focus(); return; }
+    const row = { nombre, emoji: emoji || '📱', descripcion: desc, apk_url: apk };
+    btn.disabled = true;
+    try {
+      if (editingApp != null) {
+        const { data, error } = await sb.from('apps').update(row).eq('id', editingApp).select('id');
+        if (error || !data || !data.length) { toast('No se pudieron guardar los cambios', 'err'); return; }
+        toast('App actualizada');
+      } else {
+        const { error } = await sb.from('apps').insert({ ...row, created_at: new Date().toISOString() });
+        if (error) { toast('No se pudo añadir la app', 'err'); return; }
+        toast('App añadida');
+      }
+      resetAppForm();
+      loadApps();
+    } finally {
+      btn.disabled = false;
+    }
   }
-  async function delApp(id) {
-    if (!confirm('¿Eliminar esta app?')) return;
-    const { error } = await sb.from('apps').delete().eq('id', id);
+
+  async function delApp(a) {
+    if (!confirm(`¿Eliminar «${a.nombre}»? Dejará de aparecer en la web.`)) return;
+    const { error } = await sb.from('apps').delete().eq('id', a.id);
     if (error) { toast('No se pudo eliminar la app', 'err'); return; }
+    if (editingApp === a.id) resetAppForm();
     toast('App eliminada');
     loadApps();
   }
@@ -425,28 +487,45 @@
     document.querySelectorAll('.side-link[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === v));
     const t = TITLES[v] || TITLES.solicitudes;
     $('#viewTitle').textContent = t.t; $('#viewSub').textContent = t.s;
-    closeSide();
+    App.closeSide();
+    scrollTo({ top: 0 });
   }
-  const openSide = () => { desk().classList.add('side-open'); $('#sideToggle').setAttribute('aria-expanded', 'true'); };
-  const closeSide = () => { desk().classList.remove('side-open'); $('#sideToggle').setAttribute('aria-expanded', 'false'); };
 
   function wire() {
     if (wired) return;
     wired = true;
     $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'index.html'; });
     document.querySelectorAll('.side-link[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-    $('#sideToggle').addEventListener('click', () => desk().classList.contains('side-open') ? closeSide() : openSide());
-    $('#sideScrim').addEventListener('click', closeSide);
 
+    document.querySelectorAll('.seg-btn').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('active') ? 'true' : 'false'));
     document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
       filter = b.dataset.filter;
-      document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.seg-btn').forEach(x => {
+        x.classList.toggle('active', x === b);
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
       render();
     }));
     $('#search').addEventListener('input', e => { search = e.target.value.trim(); render(); });
+    /* Atajo: "/" enfoca la búsqueda (si no se está escribiendo en otro campo) */
+    document.addEventListener('keydown', e => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      const s = $('#search');
+      if (typing || !s || s.closest('[hidden]') || document.querySelector('dialog[open]')) return;
+      e.preventDefault(); s.focus();
+    });
     $('#saveYear').addEventListener('click', saveYear);
+    $('#inputYear').addEventListener('keydown', e => { if (e.key === 'Enter') saveYear(); });
     $('#toggleDisponible').addEventListener('change', e => saveDisp(e.target.checked));
-    $('#addAppBtn').addEventListener('click', addApp);
+    $('#addAppBtn').addEventListener('click', saveApp);
+    $('#cancelEditBtn').addEventListener('click', resetAppForm);
+
+    /* "hace 5 min" se queda viejo: actualiza solo esos textos cada minuto (sin perder el foco) */
+    setInterval(() => {
+      if (document.hidden) return;
+      document.querySelectorAll('.req-time[data-ts]').forEach(el => { el.textContent = fmt(el.dataset.ts); });
+    }, 60000);
 
     const md = modal();
     md.addEventListener('click', e => { if (e.target === md) md.close(); });

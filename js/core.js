@@ -53,7 +53,74 @@
     ? 'Has enviado muchas solicitudes. Espera un rato antes de enviar otra.'
     : 'No se pudo enviar. Intenta de nuevo.';
 
-  window.App = { sb, cfg, $, h, toast, safeHttp, safeAvatar, info, onUser, sendErrMsg };
+  /* --- Compartido por admin y panel ------------------------------------------ */
+
+  /* Serie de solicitudes por semana (lunes a domingo), de la más antigua a la actual */
+  const weekStart = d => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x; };
+  const weekSeries = (rows, n = 8) => {
+    const cur = weekStart(new Date()), arr = [];
+    for (let i = n - 1; i >= 0; i--) { const s = new Date(cur); s.setDate(s.getDate() - 7 * i); arr.push({ start: s, count: 0 }); }
+    const idx = new Map(arr.map((w, i) => [w.start.getTime(), i]));
+    for (const m of rows) {
+      if (!m || !m.created_at) continue;
+      const k = weekStart(new Date(m.created_at)).getTime();
+      if (idx.has(k)) arr[idx.get(k)].count++;
+    }
+    return arr;
+  };
+
+  /* Gráfico de barras de 8 semanas, con el número encima de cada barra */
+  const pad2 = n => String(n).padStart(2, '0');
+  const renderWeekChart = (el, rows, subEl) => {
+    if (!el) return;
+    const w = weekSeries(rows, 8), max = Math.max(1, ...w.map(x => x.count));
+    const label = x => `${pad2(x.start.getDate())}/${pad2(x.start.getMonth() + 1)}`;
+    el.replaceChildren(...w.map((x, i) => {
+      const bar = h('div', { class: 'chart-bar' });
+      bar.style.setProperty('--h', String(Math.round(x.count / max * 100)));
+      return h('div', { class: 'chart-col' + (i === w.length - 1 ? ' now' : '') },
+        h('span', { class: 'chart-v' + (x.count ? '' : ' zero'), text: String(x.count) }),
+        h('div', { class: 'chart-track' }, bar),
+        h('div', { class: 'chart-x', text: label(x) }));
+    }));
+    el.setAttribute('aria-label', 'Solicitudes por semana: ' + w.map(x => `${x.count} la semana del ${label(x)}`).join(', '));
+    if (subEl) subEl.textContent = `Total: ${w.reduce((a, b) => a + b.count, 0)} en 8 semanas`;
+  };
+
+  /* Copiar al portapapeles con aviso */
+  const copyText = async (txt, what = 'Texto') => {
+    try { await navigator.clipboard.writeText(txt); toast(`${what} copiado`); }
+    catch { toast('No se pudo copiar', 'err'); }
+  };
+
+  /* Menú lateral del desk (admin y panel): abrir/cerrar, fondo y tecla Escape */
+  const dash = $('#dash'), sideBtn = $('#sideToggle'), scrim = $('#sideScrim');
+  const setSide = on => {
+    if (!dash || !sideBtn) return;
+    dash.classList.toggle('side-open', on);
+    sideBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  /* Al salir de un panel (Ver sitio, Volver al sitio, logo, cerrar sesión o
+     "Atrás"), la web se muestra directa, sin intro. Es una marca de un solo uso
+     que boot.js consume; si luego se recarga la web, la intro vuelve a salir. */
+  if (dash) {
+    addEventListener('pagehide', () => {
+      try { sessionStorage.setItem('dp_skip_intro', '1'); } catch { /* sin almacenamiento */ }
+    });
+  }
+
+  if (dash && sideBtn) {
+    sideBtn.addEventListener('click', () => setSide(!dash.classList.contains('side-open')));
+    if (scrim) scrim.addEventListener('click', () => setSide(false));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && dash.classList.contains('side-open')) { setSide(false); sideBtn.focus(); }
+    });
+  }
+
+  window.App = {
+    sb, cfg, $, h, toast, safeHttp, safeAvatar, info, onUser, sendErrMsg,
+    weekSeries, renderWeekChart, copyText, closeSide: () => setSide(false)
+  };
 
   /* Scroll: progreso, hero que se desvanece, barra que se contrae */
   const bar = $('#bar'), hero = $('.hero'), nav = $('#topnav');

@@ -25,6 +25,7 @@
       <button type="button" class="side-link active" data-view="sol">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2 3h6l2-3h4"/><path d="M5 5h14l2 8v6H3v-6z"/></svg>
         Mis solicitudes
+        <span class="side-badge" id="sideCount" hidden></span>
       </button>
       <button type="button" class="side-link" id="sideNew">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -74,13 +75,21 @@
         <div class="kpi"><span class="kpi-l">Esperando</span><b class="kpi-n yellow" id="statEspera">0</b><span class="kpi-chip" id="statEsperaChip">—</span></div>
       </section>
 
-      <section class="panel">
-        <div class="panel-head"><h2>Mis solicitudes por semana</h2><span class="panel-sub" id="chartSub">Últimas 8 semanas</span></div>
-        <div class="chart" id="chart" role="img" aria-label="Solicitudes por semana"></div>
+      <section class="panel latest" id="latest" aria-labelledby="latestTitle" hidden>
+        <div class="panel-head"><h2 id="latestTitle">Tu proyecto más reciente</h2><span class="panel-sub" id="latestDate"></span></div>
+        <div class="latest-top">
+          <b class="latest-srv" id="latestSrv">—</b>
+          <span id="latestBadge"></span>
+        </div>
+        <ol class="track" id="latestTrack" aria-label="Progreso del proyecto"></ol>
+        <div class="latest-foot">
+          <span class="latest-reply" id="latestReply"></span>
+          <button type="button" class="btn-tb" id="latestOpen">Ver detalle →</button>
+        </div>
       </section>
 
       <div class="panel-hero">
-        <div><h1>Historial</h1><p>Sigue el estado de cada proyecto</p></div>
+        <div><h2>Historial</h2><p>Sigue el estado de cada proyecto</p></div>
         <button type="button" class="btn-new" id="btnNew">+ Nueva solicitud</button>
       </div>
 
@@ -131,10 +140,10 @@
         Google
       </span>
     </div>
-    <form id="newForm">
+    <form id="newForm" novalidate>
       <div class="fgroup">
         <label for="ns-servicio">¿Qué servicio necesitas?</label>
-        <select id="ns-servicio">
+        <select id="ns-servicio" required aria-describedby="nsSrvErr">
           <option value="">Selecciona un servicio...</option>
           <option>Página web</option>
           <option>Aplicación móvil Android</option>
@@ -142,51 +151,53 @@
           <option>Sistema a medida</option>
           <option>No sé, necesito asesoría</option>
         </select>
+        <p class="ferr" id="nsSrvErr" aria-live="polite"></p>
       </div>
       <div class="fgroup">
         <label for="ns-telefono">WhatsApp / Teléfono (opcional)</label>
         <div class="tel-row">
           <select id="ns-pais" aria-label="País">
-            <option value="+57">🇨🇴 +57</option>
-            <option value="+1">🇺🇸 +1</option>
-            <option value="+1">🇨🇦 +1</option>
-            <option value="+52">🇲🇽 +52</option>
-            <option value="+54">🇦🇷 +54</option>
-            <option value="+55">🇧🇷 +55</option>
-            <option value="+56">🇨🇱 +56</option>
-            <option value="+51">🇵🇪 +51</option>
-            <option value="+58">🇻🇪 +58</option>
-            <option value="+593">🇪🇨 +593</option>
-            <option value="+591">🇧🇴 +591</option>
-            <option value="+595">🇵🇾 +595</option>
-            <option value="+598">🇺🇾 +598</option>
-            <option value="+507">🇵🇦 +507</option>
-            <option value="+506">🇨🇷 +506</option>
-            <option value="+502">🇬🇹 +502</option>
-            <option value="+503">🇸🇻 +503</option>
-            <option value="+504">🇭🇳 +504</option>
-            <option value="+505">🇳🇮 +505</option>
-            <option value="+1809">🇩🇴 +1809</option>
-            <option value="+34">🇪🇸 +34</option>
-            <option value="+44">🇬🇧 +44</option>
-            <option value="+33">🇫🇷 +33</option>
-            <option value="+49">🇩🇪 +49</option>
-            <option value="+39">🇮🇹 +39</option>
-            <option value="+351">🇵🇹 +351</option>
-            <option value="+31">🇳🇱 +31</option>
-            <option value="+61">🇦🇺 +61</option>
-            <option value="+81">🇯🇵 +81</option>
-            <option value="+82">🇰🇷 +82</option>
-            <option value="+86">🇨🇳 +86</option>
-            <option value="+91">🇮🇳 +91</option>
-            <option value="+971">🇦🇪 +971</option>
+            <option value="+57">CO +57</option>
+            <option value="+1">US +1</option>
+            <option value="+1">CA +1</option>
+            <option value="+52">MX +52</option>
+            <option value="+54">AR +54</option>
+            <option value="+55">BR +55</option>
+            <option value="+56">CL +56</option>
+            <option value="+51">PE +51</option>
+            <option value="+58">VE +58</option>
+            <option value="+593">EC +593</option>
+            <option value="+591">BO +591</option>
+            <option value="+595">PY +595</option>
+            <option value="+598">UY +598</option>
+            <option value="+507">PA +507</option>
+            <option value="+506">CR +506</option>
+            <option value="+502">GT +502</option>
+            <option value="+503">SV +503</option>
+            <option value="+504">HN +504</option>
+            <option value="+505">NI +505</option>
+            <option value="+1809">DO +1809</option>
+            <option value="+34">ES +34</option>
+            <option value="+44">GB +44</option>
+            <option value="+33">FR +33</option>
+            <option value="+49">DE +49</option>
+            <option value="+39">IT +39</option>
+            <option value="+351">PT +351</option>
+            <option value="+31">NL +31</option>
+            <option value="+61">AU +61</option>
+            <option value="+81">JP +81</option>
+            <option value="+82">KR +82</option>
+            <option value="+86">CN +86</option>
+            <option value="+91">IN +91</option>
+            <option value="+971">AE +971</option>
           </select>
           <input type="tel" id="ns-telefono" inputmode="numeric" maxlength="15" placeholder="300 000 0000">
         </div>
       </div>
       <div class="fgroup">
         <label for="ns-mensaje">Cuéntame tu proyecto *</label>
-        <textarea id="ns-mensaje" rows="5" maxlength="4000" required placeholder="Describe tu negocio, qué quieres lograr, referencias de diseño, presupuesto aproximado..."></textarea>
+        <textarea id="ns-mensaje" rows="5" maxlength="4000" required aria-describedby="nsMsgErr" placeholder="Describe tu negocio, qué quieres lograr, referencias de diseño, presupuesto aproximado..."></textarea>
+        <div class="fcount"><span class="ferr" id="nsMsgErr" aria-live="polite"></span><span id="nsCount">0 / 4000</span></div>
       </div>
       <button type="submit" class="btn-enviar" id="btnEnviar">Enviar solicitud →</button>
     </form>

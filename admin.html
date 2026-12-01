@@ -36,6 +36,7 @@
       <button type="button" class="side-link active" data-view="solicitudes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l2 3h6l2-3h4"/><path d="M5 5h14l2 8v6H3v-6z"/></svg>
         Solicitudes
+        <span class="side-badge" id="sideUnread" title="Sin leer" hidden></span>
       </button>
       <button type="button" class="side-link" data-view="apps">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
@@ -82,31 +83,31 @@
     </header>
 
     <main class="main">
-      <section class="kpis">
-        <div class="kpi"><span class="kpi-l">Total</span><b class="kpi-n accent" id="sTotal">0</b><span class="kpi-chip" id="cTotal">—</span></div>
-        <div class="kpi"><span class="kpi-l">Sin leer</span><b class="kpi-n yellow" id="sSinLeer">0</b><span class="kpi-chip" id="cSinLeer">—</span></div>
-        <div class="kpi"><span class="kpi-l">En proceso</span><b class="kpi-n blue" id="sProceso">0</b><span class="kpi-chip" id="cProceso">—</span></div>
-        <div class="kpi"><span class="kpi-l">Completados</span><b class="kpi-n green" id="sCompletado">0</b><span class="kpi-chip" id="cCompletado">—</span></div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head"><h2>Solicitudes por semana</h2><span class="panel-sub" id="chartSub">Últimas 8 semanas</span></div>
-        <div class="chart" id="chart" role="img" aria-label="Solicitudes por semana"></div>
-      </section>
-
       <section class="view" data-view="solicitudes">
+        <section class="kpis">
+          <div class="kpi"><span class="kpi-l">Total</span><b class="kpi-n accent" id="sTotal">0</b><span class="kpi-chip" id="cTotal">—</span></div>
+          <div class="kpi"><span class="kpi-l">Sin leer</span><b class="kpi-n yellow" id="sSinLeer">0</b><span class="kpi-chip" id="cSinLeer">—</span></div>
+          <div class="kpi"><span class="kpi-l">En proceso</span><b class="kpi-n blue" id="sProceso">0</b><span class="kpi-chip" id="cProceso">—</span></div>
+          <div class="kpi"><span class="kpi-l">Completados</span><b class="kpi-n green" id="sCompletado">0</b><span class="kpi-chip" id="cCompletado">—</span></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Solicitudes por semana</h2><span class="panel-sub" id="chartSub">Últimas 8 semanas</span></div>
+          <div class="chart" id="chart" role="img" aria-label="Solicitudes por semana"></div>
+        </section>
+
         <div class="workspace">
           <div class="list-col">
             <div class="seg" id="filterSeg" role="group" aria-label="Filtrar solicitudes">
-              <button type="button" class="seg-btn active" data-filter="todos">Todos</button>
-              <button type="button" class="seg-btn" data-filter="no_leidos">Sin leer</button>
-              <button type="button" class="seg-btn" data-filter="pendiente">Pendientes</button>
-              <button type="button" class="seg-btn" data-filter="proceso">En proceso</button>
-              <button type="button" class="seg-btn" data-filter="completado">Completados</button>
+              <button type="button" class="seg-btn active" data-filter="todos">Todos<span class="seg-n" data-n="todos"></span></button>
+              <button type="button" class="seg-btn" data-filter="no_leidos">Sin leer<span class="seg-n" data-n="no_leidos"></span></button>
+              <button type="button" class="seg-btn" data-filter="pendiente">Pendientes<span class="seg-n" data-n="pendiente"></span></button>
+              <button type="button" class="seg-btn" data-filter="proceso">En proceso<span class="seg-n" data-n="proceso"></span></button>
+              <button type="button" class="seg-btn" data-filter="completado">Completados<span class="seg-n" data-n="completado"></span></button>
             </div>
             <div class="search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>
-              <input class="search" id="search" type="search" placeholder="Buscar cliente o email…" aria-label="Buscar">
+              <input class="search" id="search" type="search" placeholder="Buscar nombre, email, servicio o mensaje…" aria-label="Buscar solicitudes" title="Atajo: tecla /">
             </div>
             <div class="req-list" id="cardGrid">
               <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
@@ -120,50 +121,63 @@
       </section>
 
       <section class="view" data-view="apps" hidden>
-        <div class="panel">
-          <div class="panel-head"><h2>Mini Apps</h2><span class="panel-sub">Publica apps Android para tus clientes</span></div>
-          <div class="aa-grid">
-            <div>
-              <label class="aa-label" for="appName">Nombre de la app</label>
-              <input id="appName" class="aa-input" placeholder="Ej: Calculadora Pro">
+        <div class="apps-admin-grid">
+          <div class="panel" id="appFormPanel">
+            <div class="panel-head"><h2 id="appFormTitle">Publicar una app</h2><span class="panel-sub">Aparece al instante en la web</span></div>
+            <div class="aa-grid">
+              <div>
+                <label class="aa-label" for="appName">Nombre de la app</label>
+                <input id="appName" class="aa-input" maxlength="80" placeholder="Ej: Calculadora Pro">
+              </div>
+              <div>
+                <label class="aa-label" for="appEmoji">Emoji / Icono</label>
+                <input id="appEmoji" class="aa-input" maxlength="16" placeholder="Ej: 🧮">
+              </div>
             </div>
-            <div>
-              <label class="aa-label" for="appEmoji">Emoji / Icono</label>
-              <input id="appEmoji" class="aa-input" placeholder="Ej: 🧮">
+            <div class="aa-field">
+              <label class="aa-label" for="appDesc">Descripción</label>
+              <textarea id="appDesc" class="aa-textarea" rows="3" maxlength="500" placeholder="Qué hace la app y para quién es"></textarea>
+            </div>
+            <div class="aa-field">
+              <label class="aa-label" for="appUrl">URL de descarga del APK (https)</label>
+              <input id="appUrl" class="aa-input" type="url" placeholder="https://github.com/.../app.apk">
+            </div>
+            <div class="aa-actions">
+              <button type="button" class="btn-save" id="addAppBtn">➕ Añadir app</button>
+              <button type="button" class="btn-tb" id="cancelEditBtn" hidden>Cancelar</button>
+              <span class="aa-note">Usa GitHub Releases o donde tengas alojado el APK.</span>
             </div>
           </div>
-          <div class="aa-field">
-            <label class="aa-label" for="appDesc">Descripción</label>
-            <textarea id="appDesc" class="aa-textarea" rows="2" placeholder="Descripción breve de la app"></textarea>
+          <div class="panel">
+            <div class="panel-head"><h2>Publicadas</h2><span class="panel-sub" id="appCount">—</span></div>
+            <div class="app-list" id="appListAdmin"></div>
           </div>
-          <div class="aa-field">
-            <label class="aa-label" for="appUrl">URL de descarga del APK (https)</label>
-            <input id="appUrl" class="aa-input" placeholder="https://github.com/.../app.apk">
-          </div>
-          <div class="aa-actions">
-            <button type="button" class="btn-save" id="addAppBtn">➕ Añadir app</button>
-            <span class="aa-note">Usa GitHub Releases o donde tengas alojado el APK.</span>
-          </div>
-          <div class="app-list" id="appListAdmin"></div>
         </div>
       </section>
 
       <section class="view" data-view="config" hidden>
-        <div class="config-panel">
-          <div class="config-year">
-            <label for="inputYear">Año footer:</label>
-            <input type="number" id="inputYear" min="2020" max="2099" value="2026">
-            <button type="button" class="btn-save" id="saveYear">Guardar</button>
+        <div class="cfg-grid">
+          <div class="panel cfg-card">
+            <span class="cfg-ico" aria-hidden="true">📅</span>
+            <h2>Año del pie de página</h2>
+            <p>Se muestra en el footer de la web: «© 2026 · Soluciones tecnológicas a tu medida».</p>
+            <div class="config-year">
+              <label for="inputYear">Año</label>
+              <input type="number" id="inputYear" min="2020" max="2099" value="2026">
+              <button type="button" class="btn-save" id="saveYear">Guardar</button>
+            </div>
           </div>
-          <div class="toggle-wrap">
-            <div>
-              <div class="toggle-title">Disponibilidad</div>
+          <div class="panel cfg-card">
+            <span class="cfg-ico" aria-hidden="true">🟢</span>
+            <h2>Disponibilidad</h2>
+            <p>Indica en la portada si estás aceptando nuevos proyectos.</p>
+            <div class="toggle-wrap">
+              <label class="switch">
+                <input type="checkbox" id="toggleDisponible" aria-describedby="toggleStatusText">
+                <span class="slider"></span>
+              </label>
               <div class="toggle-status" id="toggleStatusText">Cargando…</div>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="toggleDisponible">
-              <span class="slider"></span>
-            </label>
           </div>
         </div>
       </section>
