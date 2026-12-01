@@ -1,8 +1,8 @@
 /* fx.js — efectos de la página pública (index.html), con la identidad de DevPro:
    galaxia, constelaciones, tipografía serif y foco en microempresas.
    Se carga con defer después de index.js y respeta prefers-reduced-motion.
-     1. Intro: una constelación se dibuja alrededor del logo y la página
-        "entra" a la galaxia (en cada carga y recarga)
+     1. Intro: logo con anillo de progreso y porcentaje; al llegar a 100 %
+        sube el telón (en cada carga y recarga)
      2. Titular: "Tu negocio …" recorre lo que hacemos (en internet, en Android,
         vendiendo online) y termina en "digitalizado." con un trazo a mano
      3. "Ideal para": filas de tipos de negocio en movimiento continuo
@@ -116,30 +116,39 @@
   }
 
   /* ---------------------------------------------------------------------------
-     1. Intro: dura lo que tarda en dibujarse la constelación (~1,5 s) o lo que
-     tarde la página en cargar (máx. 3,2 s). boot.js tiene un respaldo de 4 s.
+     1. Intro: el progreso sube hasta ~90 % mientras carga la página y llega a
+     100 % al terminar (mínimo ~1 s para que se vea, máximo 3 s). Luego sube el
+     telón. En cada carga y recarga; boot.js tiene un respaldo de 4 s.
      --------------------------------------------------------------------------- */
   function intro(done) {
-    const loader = $('#loader');
+    const loader = $('#loader'), pct = $('#ldPct');
     const ready = () => { d.classList.add('fx-ready'); d.classList.remove('fx-loading'); };
-    if (!loader || !withIntro) { if (loader) loader.remove(); ready(); done(); return; }
+    if (!loader || !pct || !withIntro) { if (loader) loader.remove(); ready(); done(); return; }
 
-    const t0 = performance.now(), MIN = 1500, MAX = 3200;
-    let ended = false;
+    const t0 = performance.now(), MIN = 950, MAX = 3000;
+    let shown = 0, loaded = document.readyState === 'complete', ended = false;
+    if (!loaded) addEventListener('load', () => { loaded = true; }, { once: true });
+
     const finish = () => {
       if (ended) return;
       ended = true;
-      ready();                               /* la constelación se acerca y se disuelve */
-      setTimeout(done, 220);
+      ready();                                   /* sube el telón (CSS) */
+      setTimeout(done, 140);                     /* el hero entra mientras sube */
       setTimeout(() => loader.remove(), 1300);
     };
-    const check = () => {
+    const frame = now => {
       if (ended) return;
-      const t = performance.now() - t0;
-      if (d.classList.contains('fx-ready') || (document.readyState === 'complete' && t >= MIN) || t >= MAX) finish();
-      else setTimeout(check, 100);
+      if (d.classList.contains('fx-ready')) { finish(); return; }   /* respaldo de boot.js */
+      const t = now - t0;
+      const target = (loaded && t >= MIN) || t >= MAX ? 100 : Math.min(92, (t / MIN) * 80 + (loaded ? 12 : 0));
+      shown += (target - shown) * .1;
+      if (target === 100 && shown > 99.4) shown = 100;
+      loader.style.setProperty('--p', (shown / 100).toFixed(3));
+      pct.textContent = String(Math.round(shown)).padStart(3, '0') + '%';
+      if (shown >= 100) setTimeout(finish, 220);
+      else requestAnimationFrame(frame);
     };
-    check();
+    requestAnimationFrame(frame);
   }
 
   intro(() => {

@@ -3677,7 +3677,7 @@ html {
   border: 0;
 }
 
-/* 18.1 Intro: constelación alrededor del logo → la página "entra" a la galaxia */
+/* 18.1 Intro (logo + anillo de progreso + telón) */
 .loader {
   position: fixed;
   inset: 0;
@@ -3685,12 +3685,13 @@ html {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: .7rem;
+  gap: 1rem;
   background:
-    radial-gradient(560px 380px at 50% 42%, rgba(168, 85, 247, .16), transparent 70%),
-    radial-gradient(420px 300px at 60% 62%, rgba(6, 182, 212, .07), transparent 70%),
+    radial-gradient(520px 360px at 50% 44%, rgba(168, 85, 247, .18), transparent 70%),
+    radial-gradient(420px 300px at 58% 60%, rgba(6, 182, 212, .08), transparent 70%),
     var(--bg);
-  transition: opacity .8s ease .15s, visibility 0s 1s;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path .95s cubic-bezier(.77, 0, .18, 1), visibility 0s .95s;
 }
 
 html:not(.fx) .loader,
@@ -3699,135 +3700,116 @@ html:not(.fx) .loader,
 }
 
 .fx-ready .loader {
-  opacity: 0;
+  clip-path: inset(0 0 100% 0);
   visibility: hidden;
 }
 
-.ld-stage {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 220px;
-  height: 220px;
-  margin-bottom: .6rem;
-  transition: transform 1s cubic-bezier(.7, 0, .2, 1), filter .9s, opacity .8s;
+.loader > * {
+  transition: transform .6s var(--ease), opacity .45s;
 }
 
-.fx-ready .ld-stage {
-  transform: scale(1.7);
-  filter: blur(10px);
+.fx-ready .loader > * {
+  transform: translateY(-28px) scale(.96);
   opacity: 0;
 }
 
-.ld-sky {
+.ld-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+}
+
+.ld-ring {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
+  transform: rotate(-90deg);
 }
 
-.ld-sky path {
+.ld-track,
+.ld-arc,
+.ld-spin {
   fill: none;
-  stroke: rgba(168, 85, 247, .55);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: ldDraw .55s var(--ease) forwards;
 }
 
-.ld-sky path:nth-of-type(1) { animation-delay: .15s; }
-.ld-sky path:nth-of-type(2) { animation-delay: .27s; }
-.ld-sky path:nth-of-type(3) { animation-delay: .39s; }
-.ld-sky path:nth-of-type(4) { animation-delay: .51s; }
-.ld-sky path:nth-of-type(5) { animation-delay: .63s; }
-.ld-sky path:nth-of-type(6) { animation-delay: .75s; }
-.ld-sky path:nth-of-type(7) { animation-delay: .87s; }
-.ld-sky path:nth-of-type(8) { animation-delay: 1s; stroke: rgba(6, 182, 212, .35); }
+.ld-track {
+  stroke: rgba(168, 85, 247, .14);
+  stroke-width: 3;
+}
 
-.ld-sky .st {
+/* 2πr = 339.3 → el arco se completa según --p (0 a 1) que pone fx.js */
+.ld-arc {
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 339.3;
+  stroke-dashoffset: calc(339.3px * (1 - var(--p, 0)));
+  filter: drop-shadow(0 0 6px rgba(168, 85, 247, .75));
+}
+
+.ld-spin {
+  stroke: rgba(6, 182, 212, .55);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 26 250;
   transform-box: fill-box;
   transform-origin: center;
-  animation: ldStar .5s cubic-bezier(.34, 1.56, .64, 1) backwards, ldTwinkle 2.2s ease-in-out 1s infinite;
+  animation: ldSpin 1.3s linear infinite;
 }
 
-.ld-sky .st:nth-of-type(2) { animation-delay: .1s, 1.3s; }
-.ld-sky .st:nth-of-type(3) { animation-delay: .22s, 1.1s; }
-.ld-sky .st:nth-of-type(4) { animation-delay: .34s, 1.6s; }
-.ld-sky .st:nth-of-type(5) { animation-delay: .46s, 1.2s; }
-.ld-sky .st:nth-of-type(6) { animation-delay: .58s, 1.45s; }
-.ld-sky .st:nth-of-type(7) { animation-delay: .7s, 1.05s; }
-.ld-sky .st:nth-of-type(8) { animation-delay: .82s, 1.5s; }
-
-.ld-sky .st.v { fill: var(--violet); filter: drop-shadow(0 0 4px rgba(168, 85, 247, .9)); }
-.ld-sky .st.c { fill: var(--cyan); filter: drop-shadow(0 0 4px rgba(6, 182, 212, .9)); }
-.ld-sky .st.p { fill: var(--pink); filter: drop-shadow(0 0 4px rgba(236, 72, 153, .9)); }
-
-.ld-orbit-path {
-  fill: none;
-  stroke: rgba(240, 244, 255, .08);
-  stroke-width: 1;
-  stroke-dasharray: 2 5;
-}
-
-.ld-orbit {
-  transform-box: view-box;
-  transform-origin: 120px 120px;
-  animation: ldOrbit 2.6s linear infinite;
-}
-
-.ld-orbit circle {
-  fill: var(--cyan);
-  filter: drop-shadow(0 0 6px rgba(6, 182, 212, .9));
-}
-
-.ld-stage img {
-  position: relative;
-  width: 88px;
-  height: 88px;
+.ld-core img {
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   object-fit: cover;
   object-position: 50% 38%;
   border: 2px solid rgba(168, 85, 247, .5);
-  box-shadow: 0 0 34px rgba(168, 85, 247, .38);
-  animation: ldLogo .8s .05s var(--ease) backwards;
+  box-shadow: 0 0 30px rgba(168, 85, 247, .35);
+  animation: ldPulse 1.6s ease-in-out infinite;
 }
 
 .ld-name {
   font-family: var(--serif);
-  font-size: 1.55rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: -.01em;
-  animation: ldUp .7s .45s var(--ease) backwards;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  animation: ldUp .8s .25s var(--ease) backwards;
 }
 
 .ld-name span {
   color: var(--violet);
 }
 
-.ld-tag {
-  font-size: 1.05rem;
-  animation: ldUp .7s .7s var(--ease) backwards;
+.ld-pct {
+  font: 500 .75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .3em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.ld-name,
-.ld-tag {
-  transition: opacity .45s, transform .6s var(--ease);
+@keyframes ldSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.fx-ready .ld-name,
-.fx-ready .ld-tag {
-  opacity: 0;
-  transform: translateY(-12px);
+@keyframes ldPulse {
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 46px rgba(168, 85, 247, .55);
+  }
 }
 
-@keyframes ldDraw { to { stroke-dashoffset: 0; } }
-@keyframes ldStar { from { transform: scale(0); opacity: 0; } }
-@keyframes ldTwinkle { 50% { opacity: .45; } }
-@keyframes ldOrbit { to { transform: rotate(360deg); } }
-@keyframes ldLogo { from { transform: scale(.6); opacity: 0; filter: blur(6px); } }
-@keyframes ldUp { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ldUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 
 /* 18.2 Entrada del hero (en pausa mientras dura la intro) */
 .fx .hero > .tag,

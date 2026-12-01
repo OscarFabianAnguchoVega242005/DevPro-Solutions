@@ -18,23 +18,21 @@
 </head>
 <body>
 <div class="loader" id="loader" aria-hidden="true">
-  <div class="ld-stage">
-    <svg class="ld-sky" viewBox="0 0 240 240" focusable="false">
-      <circle class="ld-orbit-path" cx="120" cy="120" r="64"/>
-      <path pathLength="1" d="M118 14 L200 52"/><path pathLength="1" d="M200 52 L222 128"/>
-      <path pathLength="1" d="M222 128 L178 200"/><path pathLength="1" d="M178 200 L96 222"/>
-      <path pathLength="1" d="M96 222 L30 170"/><path pathLength="1" d="M30 170 L24 88"/>
-      <path pathLength="1" d="M24 88 L118 14"/><path pathLength="1" d="M200 52 L24 88"/>
-      <circle class="st v" cx="118" cy="14" r="3.2"/><circle class="st c" cx="200" cy="52" r="2.6"/>
-      <circle class="st p" cx="222" cy="128" r="3"/><circle class="st v" cx="178" cy="200" r="2.4"/>
-      <circle class="st c" cx="96" cy="222" r="3.2"/><circle class="st p" cx="30" cy="170" r="2.6"/>
-      <circle class="st v" cx="24" cy="88" r="3"/>
-      <g class="ld-orbit"><circle cx="120" cy="56" r="4"/></g>
+  <div class="ld-core">
+    <svg class="ld-ring" viewBox="0 0 120 120" focusable="false">
+      <defs>
+        <linearGradient id="ldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#a855f7"/><stop offset=".5" stop-color="#06b6d4"/><stop offset="1" stop-color="#ec4899"/>
+        </linearGradient>
+      </defs>
+      <circle class="ld-track" cx="60" cy="60" r="54"/>
+      <circle class="ld-arc" cx="60" cy="60" r="54" stroke="url(#ldGrad)"/>
+      <circle class="ld-spin" cx="60" cy="60" r="44"/>
     </svg>
-    <img src="imagenes/logo.png" alt="" width="88" height="88">
+    <img src="imagenes/logo.png" alt="" width="84" height="84">
   </div>
   <p class="ld-name">Dev<span>Pro</span> Solutions</p>
-  <p class="ld-tag"><em>Tu negocio, digitalizado.</em></p>
+  <p class="ld-pct" id="ldPct">000%</p>
 </div>
 <canvas id="bg" aria-hidden="true"></canvas><div class="bar" id="bar"></div><div class="toast" id="toast" role="status"></div>
 
