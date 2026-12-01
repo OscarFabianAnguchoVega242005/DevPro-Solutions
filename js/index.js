@@ -203,10 +203,16 @@
   });
 
   /* Año del footer y disponibilidad */
-  sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible']).then(({ data }) => {
+  sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp']).then(({ data }) => {
     (data || []).forEach(r => {
       if (r.clave === 'footer_año') $('#year').textContent = r.valor;
-      else {
+      else if (r.clave === 'whatsapp') {
+        /* Chat sin iniciar sesión: solo si hay un número válido configurado */
+        const n = String(r.valor || '').replace(/\D/g, '');
+        if (n.length < 8 || n.length > 15) return;
+        const url = `https://wa.me/${n}?text=${encodeURIComponent('¡Hola! Vengo de la página de DevPro Solutions y quiero información sobre un proyecto.')}`;
+        for (const id of ['#waFloat', '#waAlt']) { const a = $(id); if (a) { a.href = url; a.hidden = false; } }
+      } else {
         const ok = r.valor === 'true';
         $('#dot').classList.toggle('off', !ok);
         $('#avail').textContent = ok ? 'Disponible para nuevos proyectos' : 'No disponible actualmente';

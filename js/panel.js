@@ -30,6 +30,9 @@
   /* ── datos ── */
   async function load() {
     if (!me) return;
+    /* Vincula a esta cuenta las solicitudes que el equipo registró con su correo
+       (p. ej. cuando escribió por WhatsApp). Si la función no existe, se ignora. */
+    try { await sb.rpc('claim_mensajes'); } catch { /* sin efecto */ }
     const { data, error } = await sb.from('mensajes').select('*').eq('user_id', me.id).order('created_at', { ascending: false });
     if (error) {
       toast('No se pudieron cargar tus solicitudes', 'err');
@@ -148,7 +151,8 @@
       h('div', { class: 'sol-top' },
         h('div', {},
           h('div', { class: 'sol-servicio', text: s.servicio || 'Solicitud general' }),
-          h('div', { class: 'sol-fecha', text: fmt(s.created_at) })),
+          h('div', { class: 'sol-fecha' }, fmt(s.created_at),
+            s.origen === 'whatsapp' ? h('span', { class: 'rtag wa', text: 'Vía WhatsApp' }) : null)),
         badge(e)),
       h('div', { class: 'sol-mensaje', text: s.mensaje || 'Sin descripción' }),
       progress(e),

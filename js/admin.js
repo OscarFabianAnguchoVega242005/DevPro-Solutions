@@ -111,9 +111,19 @@
           h('div', { class: 'req-mail', text: m.email || '—' }))),
       h('div', { class: 'req-srv', text: '📋 ' + (m.servicio || 'Sin servicio') }),
       h('div', { class: 'req-prev', text: m.mensaje || 'Sin mensaje' }),
+      originTags(m),
       h('div', { class: 'req-foot' }, badge(m.estado || 'pendiente'), h('span', { class: 'req-time', 'data-ts': m.created_at || null, text: fmt(m.created_at) })));
     el.addEventListener('click', () => selectReq(m.id));
     return el;
+  }
+
+  /* Etiquetas: llegó por WhatsApp / el cliente aún no tiene cuenta */
+  function originTags(m) {
+    const viaWa = m.origen === 'whatsapp', sinCuenta = !m.user_id;
+    if (!viaWa && !sinCuenta) return null;
+    return h('div', { class: 'req-tags' },
+      viaWa ? h('span', { class: 'rtag wa', text: 'WhatsApp' }) : null,
+      sinCuenta ? h('span', { class: 'rtag pend', text: 'Sin cuenta aún', title: 'Se vinculará cuando el cliente inicie sesión con este correo' }) : null);
   }
 
   /* ── detalle ── */
@@ -157,7 +167,11 @@
       h('button', { type: 'button', class: 'mbtn mbtn-read', text: m.leido ? '↩ Marcar sin leer' : '✓ Marcar leído', onclick: () => patch(m.id, { leido: !m.leido }) }),
       h('button', { type: 'button', class: 'mbtn mbtn-del', text: '🗑 Eliminar', onclick: del }));
 
-    return h('div', {}, head, grid, cuerpo, estado, renderReply(m), acts);
+    const vinculo = !m.user_id
+      ? h('p', { class: 'd-link pend', text: '🔗 Este cliente aún no tiene cuenta. La solicitud aparecerá en su historial cuando inicie sesión en la web con ' + (m.email || 'su correo') + '.' })
+      : (m.origen === 'whatsapp' ? h('p', { class: 'd-link ok', text: '✓ Registrada por WhatsApp y vinculada a la cuenta del cliente.' }) : null);
+
+    return h('div', {}, head, vinculo, grid, cuerpo, estado, renderReply(m), acts);
   }
 
   function refreshDetail() {
@@ -351,6 +365,81 @@
     toast(checked ? '🟢 Apareces como disponible' : '⭕ No disponible');
   }
 
+  /* ── WhatsApp de contacto (botón flotante de la web) ── */
+  async function loadWa() {
+    const { data } = await sb.from('configuracion').select('valor').eq('clave', 'whatsapp').maybeSingle();
+    $('#inputWa').value = data && data.valor ? data.valor : '';
+  }
+  async function saveWa() {
+    const digits = $('#inputWa').value.replace(/\D/g, '');
+    if (digits && (digits.length < 8 || digits.length > 15)) { toast('Número no válido: usa código de país + número (8 a 15 dígitos)', 'err'); return; }
+    if (!await setCfg('whatsapp', digits)) { toast('No se pudo guardar el número', 'err'); return; }
+    $('#inputWa').value = digits;
+    toast(digits ? '💬 Botón de WhatsApp activado en la web' : 'Botón de WhatsApp oculto');
+  }
+
+  /* ── agregar cliente: solicitud que llegó por WhatsApp u otro medio ── */
+  const clDlg = () => $('#clientDlg');
+  const clErr = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t || ''; };
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let clSending = false;
+
+  function openClient() {
+    ['clEmailErr', 'clSrvErr', 'clMsgErr'].forEach(id => clErr(id, ''));
+    const d = clDlg();
+    if (!d.open) d.showModal();
+    $('#cl-nombre').focus();
+  }
+
+  async function submitClient(e) {
+    e.preventDefault();
+    if (clSending) return;
+    const nombre = $('#cl-nombre').value.trim();
+    const email = $('#cl-email').value.trim().toLowerCase();
+    const servicio = $('#cl-servicio').value;
+    const mensaje = $('#cl-mensaje').value.trim();
+    const n = $('#cl-telefono').value.replace(/\D/g, '').replace(/^0+/, '');
+    ['clEmailErr', 'clSrvErr', 'clMsgErr'].forEach(id => clErr(id, ''));
+    let first = null;
+    if (!EMAIL_RE.test(email)) { clErr('clEmailErr', 'Escribe un correo válido: es el que usará para iniciar sesión'); first = first || '#cl-email'; }
+    if (!servicio) { clErr('clSrvErr', 'Elige el servicio'); first = first || '#cl-servicio'; }
+    if (mensaje.length < 5) { clErr('clMsgErr', 'Escribe un resumen de lo que necesita'); first = first || '#cl-mensaje'; }
+    if (first) { $(first).focus(); return; }
+
+    const btn = $('#clSubmit');
+    clSending = true; btn.disabled = true; btn.textContent = 'Registrando…';
+    try {
+      const { data, error } = await sb.from('mensajes').insert({
+        nombre, email, servicio, mensaje,
+        telefono: n ? $('#cl-pais').value + n : '',
+        estado: $('#cl-estado').value, leido: true, respondido: true, origen: 'whatsapp'
+      }).select('*');
+      if (error) {
+        toast(/EMAIL_INVALIDO/.test(error.message || '') ? 'El correo no es válido' : 'No se pudo registrar. ¿Ejecutaste el SQL actualizado en Supabase?', 'err');
+        return;
+      }
+      const row = data && data[0];
+      if (row && !all.some(m => m.id === row.id)) all.unshift(row);
+      $('#clientForm').reset();
+      clDlg().close();
+      if (row) {
+        toast(row.user_id
+          ? `✓ Registrada: ya aparece en el historial de ${row.email}`
+          : `✓ Registrada: le aparecerá a ${row.email} cuando inicie sesión`);
+        filter = 'todos'; search = ''; $('#search').value = '';
+        document.querySelectorAll('.seg-btn').forEach(x => { const on = x.dataset.filter === 'todos'; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        selectReq(row.id);
+      } else {
+        toast('✓ Solicitud registrada');
+        loadMsgs();
+      }
+    } catch {
+      toast('No se pudo registrar. Revisa tu conexión.', 'err');
+    } finally {
+      clSending = false; btn.disabled = false; btn.textContent = 'Registrar solicitud →';
+    }
+  }
+
   /* ── mini apps: publicar, editar y eliminar ── */
   async function loadApps() {
     const { data, error } = await sb.from('apps').select('*').order('created_at', { ascending: false });
@@ -480,7 +569,7 @@
   const TITLES = {
     solicitudes: { t: 'Solicitudes', s: 'Gestiona los mensajes de tus clientes' },
     apps: { t: 'Mini Apps', s: 'Publica apps Android para tus clientes' },
-    config: { t: 'Configuración', s: 'Año del footer y disponibilidad' }
+    config: { t: 'Configuración', s: 'Año del footer, disponibilidad y WhatsApp' }
   };
   function showView(v) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.dataset.view !== v; });
@@ -518,6 +607,16 @@
     $('#saveYear').addEventListener('click', saveYear);
     $('#inputYear').addEventListener('keydown', e => { if (e.key === 'Enter') saveYear(); });
     $('#toggleDisponible').addEventListener('change', e => saveDisp(e.target.checked));
+    $('#saveWa').addEventListener('click', saveWa);
+    $('#inputWa').addEventListener('keydown', e => { if (e.key === 'Enter') saveWa(); });
+    $('#addClientBtn').addEventListener('click', openClient);
+    $('#clientClose').addEventListener('click', () => clDlg().close());
+    $('#clientForm').addEventListener('submit', submitClient);
+    /* el error de cada campo se borra en cuanto se corrige */
+    [['#cl-email', 'clEmailErr'], ['#cl-servicio', 'clSrvErr'], ['#cl-mensaje', 'clMsgErr']].forEach(([sel, err]) =>
+      $(sel).addEventListener(sel === '#cl-servicio' ? 'change' : 'input', () => clErr(err, '')));
+    /* clic en el fondo cierra sin borrar lo escrito */
+    clDlg().addEventListener('click', e => { if (e.target === clDlg()) clDlg().close(); });
     $('#addAppBtn').addEventListener('click', saveApp);
     $('#cancelEditBtn').addEventListener('click', resetAppForm);
 
@@ -544,7 +643,7 @@
     else { ph.hidden = true; fb.hidden = false; fb.textContent = i.name.charAt(0).toUpperCase(); }
 
     $('#inputYear').value = new Date().getFullYear();
-    loadMsgs(); loadYear(); loadDisp(); loadApps();
+    loadMsgs(); loadYear(); loadDisp(); loadWa(); loadApps();
     if (i.isAdmin) realtime();
   }
 

@@ -3978,6 +3978,172 @@ button.sol-card {
   }
 }
 
+/* ADMIN — agregar cliente, etiquetas de origen y vínculo de cuenta */
+.req-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.req-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: .1rem 0 .55rem;
+}
+
+.rtag {
+  display: inline-flex;
+  align-items: center;
+  padding: .1rem .5rem;
+  border-radius: 999px;
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+.rtag.wa {
+  color: #4ade80;
+  background: rgba(37, 211, 102, .1);
+  border: 1px solid rgba(37, 211, 102, .35);
+}
+
+.rtag.pend {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, .1);
+  border: 1px solid rgba(245, 158, 11, .35);
+}
+
+.sol-fecha .rtag {
+  margin-left: .5rem;
+  vertical-align: 1px;
+}
+
+.d-link {
+  margin: .9rem 0 .2rem;
+  padding: .6rem .8rem;
+  border-radius: 10px;
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.d-link.pend {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, .08);
+  border: 1px dashed rgba(245, 158, 11, .4);
+}
+
+.d-link.ok {
+  color: #86efac;
+  background: rgba(37, 211, 102, .07);
+  border: 1px solid rgba(37, 211, 102, .3);
+}
+
+.dlg-note {
+  margin: -.2rem 0 1rem;
+  font-size: .8rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+#inputWa {
+  width: 170px;
+}
+
+/* WEB — chat por WhatsApp sin iniciar sesión */
+.wa-float {
+  position: fixed;
+  right: calc(1.2rem + env(safe-area-inset-right));
+  bottom: calc(1.2rem + env(safe-area-inset-bottom));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  box-shadow: 0 10px 28px rgba(18, 140, 126, .45), 0 0 0 1px rgba(255, 255, 255, .12) inset;
+  transition: gap .35s var(--ease), padding .35s var(--ease), transform .25s var(--ease), box-shadow .3s, opacity .5s;
+}
+
+.wa-float svg {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+/* el texto se despliega al pasar el ratón o con el foco del teclado */
+.wa-txt {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: .9rem;
+  font-weight: 700;
+  transition: max-width .4s var(--ease);
+}
+
+.wa-float:hover,
+.wa-float:focus-visible {
+  gap: .55rem;
+  padding: 0 20px 0 16px;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(18, 140, 126, .55), 0 0 0 1px rgba(255, 255, 255, .18) inset;
+}
+
+.wa-float:hover .wa-txt,
+.wa-float:focus-visible .wa-txt {
+  max-width: 240px;
+}
+
+/* anillo suave que invita a escribir (sin escalar el botón) */
+.wa-float::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid rgba(37, 211, 102, .5);
+  opacity: 0;
+  animation: waRing 2.8s ease-out 2s infinite;
+  pointer-events: none;
+}
+
+@keyframes waRing {
+  0% { opacity: .8; transform: scale(.96); }
+  70%, 100% { opacity: 0; transform: scale(1.18); }
+}
+
+.fx-loading .wa-float {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wa-alt {
+  display: block;
+  margin-top: 1rem;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+.wa-alt b {
+  color: #4ade80;
+}
+
+.wa-alt:hover b {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .wa-float {
+    height: 52px;
+    padding: 0 14px;
+  }
+}
+
 /* 18. EFECTOS (PÁGINA PÚBLICA) ---------------------------------------------- */
 /* Identidad DevPro: galaxia, constelaciones, serif editorial y foco en negocios.
    Clases en <html> (js/boot.js + js/fx.js):
