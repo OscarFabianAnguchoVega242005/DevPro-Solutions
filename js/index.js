@@ -202,59 +202,66 @@
     setTimeout(() => { b.classList.remove('is-sent'); if (lbl) lbl.textContent = 'Enviar solicitud →'; }, 2600);
   });
 
-  /* Año del footer y disponibilidad */
-  sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp']).then(({ data }) => {
-    (data || []).forEach(r => {
-      if (r.clave === 'footer_año') $('#year').textContent = r.valor;
-      else if (r.clave === 'whatsapp') {
-        /* Chat sin iniciar sesión: solo si hay un número válido configurado */
-        const n = String(r.valor || '').replace(/\D/g, '');
-        if (n.length < 8 || n.length > 15) return;
-        const url = `https://wa.me/${n}?text=${encodeURIComponent('¡Hola! Vengo de la página de DevPro Solutions y quiero información sobre un proyecto.')}`;
-        for (const id of ['#waFloat', '#waAlt']) { const a = $(id); if (a) { a.href = url; a.hidden = false; } }
-      } else {
-        const ok = r.valor === 'true';
-        $('#dot').classList.toggle('off', !ok);
-        $('#avail').textContent = ok ? 'Disponible para nuevos proyectos' : 'No disponible actualmente';
-      }
-    });
-  });
+  /* ---------------------------------------------------------------------------
+     Configuración de la web (año, disponibilidad, WhatsApp). Se puede volver a
+     aplicar en cualquier momento: así los cambios del admin se ven en vivo.
+     --------------------------------------------------------------------------- */
+  const WA_TEXT = '¡Hola! Vengo de la página de DevPro Solutions y quiero información sobre un proyecto.';
+
+  async function loadConfig() {
+    const { data, error } = await sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp']);
+    if (error) return;
+    const cfgRows = Object.fromEntries((data || []).map(r => [r.clave, r.valor]));
+
+    if (cfgRows['footer_año']) $('#year').textContent = cfgRows['footer_año'];
+
+    if ('disponible' in cfgRows) {
+      const ok = cfgRows.disponible === 'true';
+      $('#dot').classList.toggle('off', !ok);
+      $('#avail').textContent = ok ? 'Disponible para nuevos proyectos' : 'No disponible actualmente';
+    }
+
+    /* Chat sin iniciar sesión: solo con un número válido; si se borra, se oculta */
+    const n = String(cfgRows.whatsapp || '').replace(/\D/g, '');
+    const valid = n.length >= 8 && n.length <= 15;
+    const url = valid ? `https://wa.me/${n}?text=${encodeURIComponent(WA_TEXT)}` : '#';
+    for (const id of ['#waFloat', '#waAlt']) { const el = $(id); if (el) { el.href = url; el.hidden = !valid; } }
+  }
 
   /* ---------------------------------------------------------------------------
      Mini apps — tarjetas tipo tienda (todo el contenido se inserta como texto)
      --------------------------------------------------------------------------- */
-  (async () => {
-    const list = $('#appsTrack');
-    if (!list) return;
-    const pc = $('#appsPc');
-    if (pc && !/Android/i.test(navigator.userAgent)) pc.hidden = false;
+  const appsList = $('#appsTrack');
+  const NS = 'http://www.w3.org/2000/svg';
+  const dlIcon = () => {
+    const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+    p.setAttribute('d', 'M12 4v11M7 10l5 5 5-5M5 20h14');
+    s.append(p);
+    return s;
+  };
+  const ACCENTS = ['violet', 'cyan', 'pink'], NEW_MS = 45 * 864e5;
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es', { month: 'short', year: 'numeric' }); };
 
-    const NS = 'http://www.w3.org/2000/svg';
-    const dlIcon = () => {
-      const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
-      for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
-      p.setAttribute('d', 'M12 4v11M7 10l5 5 5-5M5 20h14');
-      s.append(p);
-      return s;
-    };
-
+  async function loadApps() {
+    if (!appsList) return;
     const { data, error } = await sb.from('apps').select('*').order('created_at', { ascending: false });
-    list.removeAttribute('aria-busy');
-    const rows = (data || []).filter(a => a && a.nombre);
+    appsList.removeAttribute('aria-busy');
+    /* disponibles primero; las no disponibles se muestran atenuadas al final */
+    const isOn = a => a.disponible !== false;
+    const rows = (data || []).filter(a => a && a.nombre).sort((x, y) => isOn(y) - isOn(x));
     if (error || !rows.length) {
-      list.replaceChildren(h('div', { class: 'apps-empty' },
+      appsList.replaceChildren(h('div', { class: 'apps-empty' },
         h('span', { class: 'apps-empty-ico', 'aria-hidden': 'true', text: '📱' }),
         h('p', { text: error ? 'No se pudieron cargar las apps. Intenta de nuevo más tarde.' : 'Muy pronto habrá apps disponibles aquí.' })));
       return;
     }
-
-    const ACCENTS = ['violet', 'cyan', 'pink'], NEW_MS = 45 * 864e5;
-    const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es', { month: 'short', year: 'numeric' }); };
-    list.replaceChildren(...rows.map((a, i) => {
+    appsList.replaceChildren(...rows.map((a, i) => {
       const img = safeHttp(a.icono), url = safeHttp(a.apk_url);
       const isNew = a.created_at && Date.now() - new Date(a.created_at) < NEW_MS;
       const date = a.created_at ? when(a.created_at) : '';
-      return h('article', { class: `app-card ac-${ACCENTS[i % ACCENTS.length]}`, role: 'listitem', 'data-spot': true },
+      const on = isOn(a);
+      return h('article', { class: `app-card ac-${ACCENTS[i % ACCENTS.length]}` + (on ? '' : ' off'), role: 'listitem', 'data-spot': true },
         h('div', { class: 'app-top' },
           h('div', { class: 'app-ico', 'aria-hidden': 'true' },
             img ? h('img', { src: img, alt: '', loading: 'lazy', width: '64', height: '64' }) : App.appIcon(a.emoji)),
@@ -263,12 +270,37 @@
             h('div', { class: 'app-tags' },
               h('span', { class: 'app-tag', text: 'Android' }),
               h('span', { class: 'app-tag free', text: 'Gratis' }),
-              isNew ? h('span', { class: 'app-tag new', text: 'Nueva' }) : null))),
+              !on ? h('span', { class: 'app-tag off', text: 'No disponible' })
+                  : (isNew ? h('span', { class: 'app-tag new', text: 'Nueva' }) : null)))),
         a.descripcion ? h('p', { class: 'app-desc', text: a.descripcion }) : null,
         h('div', { class: 'app-foot' },
           h('span', { class: 'app-date', text: date ? 'Publicada · ' + date : '' }),
-          url ? h('a', { class: 'btn main app-dl', href: url, rel: 'noopener noreferrer', 'aria-label': `Descargar ${a.nombre} (APK)` }, dlIcon(), 'Descargar APK')
+          !on ? h('span', { class: 'app-na', text: 'No disponible por ahora' })
+          : url ? h('a', { class: 'btn main app-dl', href: url, rel: 'noopener noreferrer', 'aria-label': `Descargar ${a.nombre} (APK)` }, dlIcon(), 'Descargar APK')
               : h('span', { class: 'app-na', text: 'Descarga no disponible' })));
     }));
-  })();
+  }
+
+  const pc = $('#appsPc');
+  if (pc && !/Android/i.test(navigator.userAgent)) pc.hidden = false;
+  loadConfig();
+  loadApps();
+
+  /* ---------------------------------------------------------------------------
+     Web auto-actualizable: cuando el admin cambia el año, la disponibilidad, el
+     WhatsApp o las mini apps, la página se actualiza sola (sin recargar ni
+     perder el scroll). Supabase Realtime avisa del cambio y se vuelve a leer.
+     Respaldo: al volver a la pestaña tras un rato también se refresca.
+     --------------------------------------------------------------------------- */
+  const later = (fn, ms = 300) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+  const refreshConfig = later(loadConfig), refreshApps = later(loadApps);
+  sb.channel('web-publica')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' }, refreshConfig)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'apps' }, refreshApps)
+    .subscribe();
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 15000) { refreshConfig(); refreshApps(); }
+  });
 })();

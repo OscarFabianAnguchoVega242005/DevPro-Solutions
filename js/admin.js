@@ -462,17 +462,39 @@
       return;
     }
     c.replaceChildren(...apps.map(a => {
-      const url = safeHttp(a.apk_url);
-      return h('div', { class: 'app-item' + (a.id === editingApp ? ' editing' : '') },
+      const url = safeHttp(a.apk_url), on = a.disponible !== false;
+      const sw = h('input', { type: 'checkbox', 'aria-label': `${a.nombre}: disponible en la web` });
+      sw.checked = on;
+      sw.addEventListener('change', () => setAppAvailable(a, sw));
+      return h('div', { class: 'app-item' + (a.id === editingApp ? ' editing' : '') + (on ? '' : ' off') },
         h('span', { class: 'ai-ico', 'aria-hidden': 'true' }, App.appIcon(a.emoji)),
         h('div', { class: 'ai-info' },
           h('b', { text: a.nombre }),
           h('span', { class: 'ai-desc', text: a.descripcion || 'Sin descripción' }),
-          url ? h('a', { class: 'ai-link', href: url, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + hostOf(url) }) : null),
+          url ? h('a', { class: 'ai-link', href: url, target: '_blank', rel: 'noopener noreferrer', text: '↗ ' + hostOf(url) }) : null,
+          h('div', { class: 'ai-state' },
+            h('label', { class: 'switch sm' }, sw, h('span', { class: 'slider' })),
+            h('span', { class: 'ai-state-txt' + (on ? ' on' : ''), text: on ? 'Disponible en la web' : 'No disponible' }))),
         h('div', { class: 'ai-acts' },
           h('button', { type: 'button', class: 'btn-tb', text: 'Editar', 'aria-label': `Editar ${a.nombre}`, onclick: () => startEdit(a) }),
           h('button', { type: 'button', class: 'btn-tb danger', text: 'Eliminar', 'aria-label': `Eliminar ${a.nombre}`, onclick: () => delApp(a) })));
     }));
+  }
+
+  /* Disponible / no disponible: se guarda al momento y la web se actualiza sola */
+  async function setAppAvailable(a, sw) {
+    const on = sw.checked;
+    sw.disabled = true;
+    const { data, error } = await sb.from('apps').update({ disponible: on }).eq('id', a.id).select('id');
+    sw.disabled = false;
+    if (error || !data || !data.length) {
+      sw.checked = !on;
+      toast(/disponible/.test(error?.message || '') ? 'Falta ejecutar el SQL actualizado (columna «disponible»)' : 'No se pudo cambiar la disponibilidad', 'err');
+      return;
+    }
+    a.disponible = on;
+    renderApps();
+    toast(on ? `✓ «${a.nombre}» disponible en la web` : `«${a.nombre}» marcada como no disponible`);
   }
 
   const APP_FIELDS = ['#appName', '#appEmoji', '#appDesc', '#appUrl'];

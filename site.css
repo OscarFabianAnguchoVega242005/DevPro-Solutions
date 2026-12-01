@@ -4053,6 +4053,66 @@ button.sol-card {
   width: 170px;
 }
 
+/* Mini apps no disponibles (web) e interruptor por app (admin) */
+.app-card.off {
+  opacity: .62;
+  filter: saturate(.45);
+}
+
+.app-card.off:hover {
+  opacity: .8;
+}
+
+.app-tag.off {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, .4);
+  background: rgba(245, 158, 11, .08);
+}
+
+.app-item.off .ai-ico,
+.app-item.off .ai-info b,
+.app-item.off .ai-desc {
+  opacity: .55;
+}
+
+.ai-state {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .45rem;
+}
+
+.switch.sm {
+  width: 36px;
+  height: 20px;
+}
+
+.switch.sm .slider::before {
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.switch.sm input:checked + .slider::before {
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .slider {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.ai-state-txt {
+  font-size: .72rem;
+  font-weight: 600;
+  color: #fbbf24;
+}
+
+.ai-state-txt.on {
+  color: var(--green);
+}
+
 /* WEB — chat por WhatsApp sin iniciar sesión */
 .wa-float {
   position: fixed;
