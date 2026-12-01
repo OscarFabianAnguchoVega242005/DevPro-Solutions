@@ -143,7 +143,8 @@
 
   const TAU = 6.2832, HH = 45 * Math.sqrt(3);
   let W = 1, H = 1, dpr = 1, sx = 0, mx = -1e4, my = -1e4, t = 0, raf = 0, last = 0;
-  let hexCv = null, lastW = 0, lastH = 0;
+  let hexCv = null, lastW = 0, lastH = 0, gv = 0, gx = -1e4, gy = -1e4, inside = false;
+  const GR = 170;   /* radio de la "gravedad" del ratón (px) */
 
   const spawnShooter = () => {
     if (shooters.length > 3) return;
@@ -223,14 +224,24 @@
     /* Rejilla hex (una sola imagen precalculada) */
     if (hexCv) x.drawImage(hexCv, 0, -((sx * .08) % HH));
 
-    /* Posiciones de estrellas: se calculan UNA vez y las reutilizan líneas y puntos */
+    /* Posiciones de estrellas: se calculan UNA vez y las reutilizan líneas y puntos.
+       "Gravedad": las estrellas cercanas al ratón se acercan a él y brillan más. */
     const mv = still ? 0 : dt;
+    gv += ((!lowQ && !still && inside ? 1 : 0) - gv) * Math.min(1, .08 * dt);
     for (const s of stars) {
       s.to += s.ts * dt;
       s.x += s.vx * mv; s.y += s.vy * mv;
       if (s.x < 0 || s.x > 1) s.vx *= -1;
       if (s.y < 0 || s.y > 1) s.vy *= -1;
       s.px = s.x * W; s.py = wrap(s.y * H - sx * .02 * s.d, 0);
+      s.g = 0;
+      if (gv > .01) {
+        const dx = gx - s.px, dy = gy - s.py, d2 = dx * dx + dy * dy;
+        if (d2 < GR * GR) {
+          const f = (1 - Math.sqrt(d2) / GR) * gv;
+          s.g = f; s.px += dx * f * .34; s.py += dy * f * .34;
+        }
+      }
     }
 
     /* Constelaciones */
@@ -257,14 +268,14 @@
       }
     }
 
-    /* Estrellas */
+    /* Estrellas (las atraídas por el ratón crecen y brillan) */
     for (const s of stars) {
-      const tw = Math.sin(s.to) * .4 + .6;
-      x.globalAlpha = s.o * tw; x.fillStyle = s.c;
-      x.beginPath(); x.arc(s.px, s.py, s.r * tw, 0, TAU); x.fill();
-      if (s.r > 1.2) {
-        x.globalAlpha = s.o * tw * .35;
-        const rr = s.r * 4;
+      const tw = Math.sin(s.to) * .4 + .6, g = s.g || 0;
+      x.globalAlpha = Math.min(1, s.o * tw + g * .5); x.fillStyle = s.c;
+      x.beginPath(); x.arc(s.px, s.py, s.r * tw * (1 + g * .9), 0, TAU); x.fill();
+      if (s.r > 1.2 || g > .25) {
+        x.globalAlpha = Math.min(1, s.o * tw * .35 + g * .3);
+        const rr = s.r * 4 * (1 + g);
         x.drawImage(SPR[s.c], s.px - rr, s.py - rr, rr * 2, rr * 2);
       }
     }
@@ -311,7 +322,9 @@
     size(); if (still) draw(performance.now());
   }, { passive: true });
   addEventListener('scroll', () => { sx = scrollY; if (still) draw(performance.now()); }, { passive: true });
-  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  addEventListener('pointermove', e => { mx = gx = e.clientX; my = gy = e.clientY; inside = true; }, { passive: true });
+  /* al salir el ratón de la ventana, las estrellas vuelven poco a poco a su sitio */
+  document.documentElement.addEventListener('mouseleave', () => { mx = my = -1e4; inside = false; });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || still) return;
     last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);

@@ -18,21 +18,23 @@
 </head>
 <body>
 <div class="loader" id="loader" aria-hidden="true">
-  <div class="ld-core">
-    <svg class="ld-ring" viewBox="0 0 120 120" focusable="false">
-      <defs>
-        <linearGradient id="ldGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#a855f7"/><stop offset=".5" stop-color="#06b6d4"/><stop offset="1" stop-color="#ec4899"/>
-        </linearGradient>
-      </defs>
-      <circle class="ld-track" cx="60" cy="60" r="54"/>
-      <circle class="ld-arc" cx="60" cy="60" r="54" stroke="url(#ldGrad)"/>
-      <circle class="ld-spin" cx="60" cy="60" r="44"/>
+  <div class="ld-stage">
+    <svg class="ld-sky" viewBox="0 0 240 240" focusable="false">
+      <circle class="ld-orbit-path" cx="120" cy="120" r="64"/>
+      <path pathLength="1" d="M118 14 L200 52"/><path pathLength="1" d="M200 52 L222 128"/>
+      <path pathLength="1" d="M222 128 L178 200"/><path pathLength="1" d="M178 200 L96 222"/>
+      <path pathLength="1" d="M96 222 L30 170"/><path pathLength="1" d="M30 170 L24 88"/>
+      <path pathLength="1" d="M24 88 L118 14"/><path pathLength="1" d="M200 52 L24 88"/>
+      <circle class="st v" cx="118" cy="14" r="3.2"/><circle class="st c" cx="200" cy="52" r="2.6"/>
+      <circle class="st p" cx="222" cy="128" r="3"/><circle class="st v" cx="178" cy="200" r="2.4"/>
+      <circle class="st c" cx="96" cy="222" r="3.2"/><circle class="st p" cx="30" cy="170" r="2.6"/>
+      <circle class="st v" cx="24" cy="88" r="3"/>
+      <g class="ld-orbit"><circle cx="120" cy="56" r="4"/></g>
     </svg>
-    <img src="imagenes/logo.png" alt="" width="84" height="84">
+    <img src="imagenes/logo.png" alt="" width="88" height="88">
   </div>
   <p class="ld-name">Dev<span>Pro</span> Solutions</p>
-  <p class="ld-pct" id="ldPct">000%</p>
+  <p class="ld-tag"><em>Tu negocio, digitalizado.</em></p>
 </div>
 <canvas id="bg" aria-hidden="true"></canvas><div class="bar" id="bar"></div><div class="toast" id="toast" role="status"></div>
 
@@ -41,7 +43,7 @@
 
   <div class="links"><a href="#servicios">Servicios</a><a href="#proceso">Proceso</a><a href="#apps">Mini Apps</a><a href="#contacto">Contacto</a></div>
 
-  <button class="btn light nav-login" id="login" type="button" data-magnetic>Ingresar con Google</button>
+  <button class="btn light nav-login" id="login" type="button">Ingresar con Google</button>
   <div class="user-wrap" id="user" hidden>
     <button class="user-btn" id="userBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu">
       <img id="uPhoto" alt="" width="30" height="30" hidden>
@@ -85,27 +87,32 @@
   <p class="tag"><i class="dot" id="dot"></i><span id="avail">Disponible para nuevos proyectos</span></p>
   <h1>Tu negocio <em>digitalizado.</em></h1>
   <p class="lead">Desarrollo aplicaciones móviles y páginas web a medida para microempresas y emprendedores que quieren dar el salto al mundo digital.</p>
-  <div class="cta"><a class="btn main" href="#contacto" data-magnetic>Iniciar proyecto →</a><a class="btn" href="#servicios" data-magnetic>Ver servicios</a></div>
+  <div class="cta"><a class="btn main" href="#contacto">Iniciar proyecto <span class="arr" aria-hidden="true">→</span></a><a class="btn" href="#servicios">Ver servicios</a></div>
   <div class="stats">
-    <div><b data-count="100" data-suffix="%">100%</b>Personalizado</div>
-    <div><b data-count="24" data-suffix=" h">24 h</b>Propuesta</div>
-    <div><b data-scramble>Flexible</b>Presupuesto</div>
-    <div><b data-scramble>Soporte</b>Post-entrega</div>
+    <div><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.9 4.9L18 9.8l-5.1 1.9L11 16.6l-1.9-4.9L4 9.8l5.1-1.9z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span><b>100%</b>Personalizado</span></div>
+    <div><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8l10-4 1.5 4"/><circle cx="16" cy="14" r="1.2"/></svg></span><span><b>Flexible</b>Presupuesto</span></div>
+    <div><span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20a3 3 0 0 1-3 2h-2.5"/></svg></span><span><b>Soporte</b>Post-entrega</span></div>
   </div>
 </header>
 
-<div class="marquee" role="region" aria-label="Servicios y tecnologías">
-  <div class="mq-track">
-    <ul class="mq-group">
-      <li>Páginas web</li><li>Apps Android</li><li>Tiendas online</li><li>Sistemas a medida</li><li>Flutter</li>
-      <li>Supabase</li><li>Diseño responsive</li><li>SEO</li><li>Tiempo real</li><li>Soporte post-entrega</li>
-    </ul>
-    <ul class="mq-group" aria-hidden="true">
-      <li>Páginas web</li><li>Apps Android</li><li>Tiendas online</li><li>Sistemas a medida</li><li>Flutter</li>
-      <li>Supabase</li><li>Diseño responsive</li><li>SEO</li><li>Tiempo real</li><li>Soporte post-entrega</li>
-    </ul>
+<section class="fit" aria-labelledby="fitTitle">
+  <p class="fit-title" id="fitTitle">Ideal para <em>negocios como el tuyo</em></p>
+  <p class="sr-only">Restaurantes, cafeterías, tiendas de ropa, peluquerías y spas, panaderías, gimnasios, talleres, consultorios, veterinarias, ferreterías, papelerías y emprendimientos.</p>
+  <div class="fit-rows" aria-hidden="true">
+    <div class="fit-row">
+      <ul class="fit-group">
+        <li><i>🍽️</i>Restaurantes</li><li><i>☕</i>Cafeterías</li><li><i>👗</i>Tiendas de ropa</li>
+        <li><i>💇</i>Peluquerías y spas</li><li><i>🥖</i>Panaderías</li><li><i>🏋️</i>Gimnasios</li>
+      </ul>
+    </div>
+    <div class="fit-row rev">
+      <ul class="fit-group">
+        <li><i>🔧</i>Talleres</li><li><i>🩺</i>Consultorios</li><li><i>🐾</i>Veterinarias</li>
+        <li><i>🛠️</i>Ferreterías</li><li><i>📚</i>Papelerías</li><li><i>🚀</i>Emprendimientos</li>
+      </ul>
+    </div>
   </div>
-</div>
+</section>
 
 <section class="sec" id="servicios">
   <p class="label reveal">Servicios</p>
@@ -194,11 +201,11 @@
   <h2 class="reveal">Aplicaciones gratis <em>para tu día a día.</em></h2>
   <p class="note reveal">📱 Solo Android. Al descargar, el navegador pedirá confirmación: elige «Descargar de todos modos».</p>
   <div class="spot reveal" id="appsCarousel">
-    <button class="spot-nav prev" id="appsPrev" type="button" aria-label="App anterior" data-magnetic><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="spot-nav prev" id="appsPrev" type="button" aria-label="App anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="spot-track" id="appsTrack" tabindex="0" role="list" aria-label="Mini aplicaciones">
       <p class="note">Cargando aplicaciones…</p>
     </div>
-    <button class="spot-nav next" id="appsNext" type="button" aria-label="App siguiente" data-magnetic><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="spot-nav next" id="appsNext" type="button" aria-label="App siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
 </section>
 
@@ -310,9 +317,6 @@
   </div>
   <p>© <span id="year">2026</span> · Soluciones tecnológicas a tu medida</p>
   <p class="foot-note">Hecho con 💜 para emprendedores</p>
-  <button class="sfx-toggle" id="sfxToggle" type="button" aria-pressed="false" title="Sonidos de la interfaz">
-    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="sfx-txt">Sonido desactivado</span>
-  </button>
 </footer>
 </body>
 </html>

@@ -1,16 +1,15 @@
 /* boot.js — se carga SIN defer en <head> (index.html) para decidir, antes del
    primer pintado, si se muestra la intro. Así no hay parpadeos.
+   La intro se muestra en CADA carga y recarga de la página.
    - html.fx          → JS activo (habilita efectos; sin JS no hay preloader)
    - html.fx-loading  → intro en curso (pausa las animaciones del hero)
    - html.fx-ready    → intro terminada (fx.js la quita; aquí hay un respaldo)
-   - html.fx-skip     → no mostrar intro (ya vista en esta pestaña o movimiento reducido) */
+   - html.fx-skip     → sin intro (solo con "reducir movimiento" activado) */
 (() => {
   'use strict';
   const d = document.documentElement;
   d.classList.add('fx');
-  let seen = false;
-  try { seen = sessionStorage.getItem('dp_intro') === '1'; } catch { /* modo privado */ }
-  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     d.classList.add('fx-skip', 'fx-ready');
     return;
   }
