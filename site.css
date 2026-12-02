@@ -1520,6 +1520,157 @@ form input[type=hidden] {
   border-color: var(--violet);
 }
 
+/* ── Selector de país con bandera (js/pais.js) ── */
+.cp {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  height: 100%;
+  min-height: 40px;
+  padding: 0 .65rem 0 .7rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(7, 9, 15, .7);
+  color: var(--text);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+
+.cp-btn:hover {
+  background: rgba(168, 85, 247, .08);
+}
+
+.cp-btn:focus-visible,
+.cp.open .cp-btn {
+  border-color: var(--violet);
+  outline: 0;
+}
+
+.cp-flag {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.cp-dial {
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-caret {
+  width: 7px;
+  height: 7px;
+  margin-left: .1rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s;
+}
+
+.cp.open .cp-caret {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.cp-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 270px;
+  max-width: calc(100vw - 2.5rem);
+  padding: .5rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+  animation: cpIn .16s ease-out;
+}
+
+@keyframes cpIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.cp-search {
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: .4rem;
+  padding: 0 .7rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(7, 9, 15, .7);
+  color: var(--text);
+  font: inherit;
+  font-size: .85rem;
+  outline: 0;
+}
+
+.cp-search:focus {
+  border-color: var(--violet);
+}
+
+.cp-list {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.cp-opt {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .45rem .55rem;
+  border-radius: 8px;
+  font-size: .88rem;
+  cursor: pointer;
+}
+
+.cp-opt:hover,
+.cp-opt.on {
+  background: rgba(168, 85, 247, .14);
+}
+
+.cp-opt[aria-selected="true"] .cp-name {
+  color: var(--violet);
+  font-weight: 600;
+}
+
+.cp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-odial {
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-empty {
+  padding: .6rem;
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-panel { animation: none; }
+  .cp-caret { transition: none; }
+}
+
 .msg-foot {
   display: flex;
   justify-content: space-between;
@@ -1722,6 +1873,16 @@ footer p,
   .tel-field select {
     width: 100%;
     min-width: 0;
+  }
+  .tel-field .cp-btn {
+    width: 100%;
+    min-height: 46px;
+  }
+  .tel-field .cp-caret {
+    margin-left: auto;
+  }
+  .tel-field .cp-panel {
+    width: 100%;
   }
   .cta {
     flex-direction: column;

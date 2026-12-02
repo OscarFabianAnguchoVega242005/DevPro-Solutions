@@ -1,0 +1,4 @@
+Banderas: Twemoji (https://github.com/jdecked/twemoji), versión 15.1.0.
+Copyright 2019 Twitter, Inc and other contributors.
+Gráficos con licencia CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Se usan sin modificaciones, guardadas en este sitio (no se cargan desde terceros).
