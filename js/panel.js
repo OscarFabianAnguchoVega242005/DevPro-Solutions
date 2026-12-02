@@ -152,7 +152,8 @@
         h('div', {},
           h('div', { class: 'sol-servicio', text: s.servicio || 'Solicitud general' }),
           h('div', { class: 'sol-fecha' }, fmt(s.created_at),
-            s.origen === 'whatsapp' ? h('span', { class: 'rtag wa', text: 'Vía WhatsApp' }) : null)),
+            s.origen === 'whatsapp' ? h('span', { class: 'rtag wa', text: 'Vía WhatsApp' })
+              : s.origen === 'telegram' ? h('span', { class: 'rtag tg', text: 'Vía Telegram' }) : null)),
         badge(e)),
       h('div', { class: 'sol-mensaje', text: s.mensaje || 'Sin descripción' }),
       progress(e),

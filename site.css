@@ -4011,6 +4011,12 @@ button.sol-card {
   border: 1px solid rgba(37, 211, 102, .35);
 }
 
+.rtag.tg {
+  color: #7dd3fc;
+  background: rgba(41, 169, 235, .1);
+  border: 1px solid rgba(41, 169, 235, .38);
+}
+
 .rtag.pend {
   color: #fbbf24;
   background: rgba(245, 158, 11, .1);

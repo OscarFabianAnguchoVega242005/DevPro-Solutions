@@ -117,12 +117,13 @@
     return el;
   }
 
-  /* Etiquetas: llegó por WhatsApp / el cliente aún no tiene cuenta */
+  /* Etiquetas: llegó por WhatsApp o Telegram / el cliente aún no tiene cuenta */
+  const ORIGEN = { whatsapp: { cls: 'wa', txt: 'WhatsApp' }, telegram: { cls: 'tg', txt: 'Telegram' } };
   function originTags(m) {
-    const viaWa = m.origen === 'whatsapp', sinCuenta = !m.user_id;
-    if (!viaWa && !sinCuenta) return null;
+    const via = ORIGEN[m.origen], sinCuenta = !m.user_id;
+    if (!via && !sinCuenta) return null;
     return h('div', { class: 'req-tags' },
-      viaWa ? h('span', { class: 'rtag wa', text: 'WhatsApp' }) : null,
+      via ? h('span', { class: 'rtag ' + via.cls, text: via.txt }) : null,
       sinCuenta ? h('span', { class: 'rtag pend', text: 'Sin cuenta aún', title: 'Se vinculará cuando el cliente inicie sesión con este correo' }) : null);
   }
 
@@ -169,7 +170,7 @@
 
     const vinculo = !m.user_id
       ? h('p', { class: 'd-link pend', text: '🔗 Este cliente aún no tiene cuenta. La solicitud aparecerá en su historial cuando inicie sesión en la web con ' + (m.email || 'su correo') + '.' })
-      : (m.origen === 'whatsapp' ? h('p', { class: 'd-link ok', text: '✓ Registrada por WhatsApp y vinculada a la cuenta del cliente.' }) : null);
+      : (ORIGEN[m.origen] ? h('p', { class: 'd-link ok', text: '✓ Llegó por ' + ORIGEN[m.origen].txt + ' y está vinculada a la cuenta del cliente.' }) : null);
 
     return h('div', {}, head, vinculo, grid, cuerpo, estado, renderReply(m), acts);
   }
