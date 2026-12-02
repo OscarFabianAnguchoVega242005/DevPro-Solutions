@@ -151,7 +151,7 @@
       h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'Servicio' }), h('div', { class: 'd-val', text: m.servicio || '—' })),
       h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'WhatsApp' }),
         m.telefono
-          ? h('div', { class: 'd-val d-copy' }, h('span', { text: m.telefono }), copyBtn(m.telefono, 'Teléfono'))
+          ? h('div', { class: 'd-val d-copy' }, h('span', { text: intlPhone(m.telefono) }), copyBtn(intlPhone(m.telefono), 'Teléfono'))
           : h('div', { class: 'd-val d-none', text: 'No indicado' })));
 
     const cuerpo = h('div', { class: 'd-fld' }, h('span', { class: 'd-lab', text: 'Mensaje del cliente' }),
@@ -243,7 +243,17 @@
     '+33': 'FR', '+49': 'DE', '+39': 'IT', '+31': 'NL'
   };
 
-  function detectLang(tel) {
+  /* Número en formato internacional (+57…). Si llegó sin indicativo (p. ej. escrito en
+     Telegram como «300 123 4567»), un celular colombiano de 10 dígitos se toma como +57. */
+  function intlPhone(tel) {
+    const t = String(tel || '').trim(), d = t.replace(/\D/g, '');
+    if (!d) return '';
+    if (!t.startsWith('+') && d.length === 10 && d[0] === '3') return '+57' + d;
+    return '+' + d;
+  }
+
+  function detectLang(raw) {
+    const tel = intlPhone(raw);
     if (!tel) return 'ES';
     const codes = Object.keys(IDIOMAS).sort((a, b) => b.length - a.length);
     for (const c of codes) { if (tel.startsWith(c)) return IDIOMAS[c]; }
@@ -303,7 +313,7 @@
     const msg = buildMsg(lang, n, s);
     const kids = [h('div', { class: 'lang-tag' }, 'Idioma detectado: ', h('strong', { text: lang }))];
 
-    const digits = (m.telefono || '').replace(/\D/g, '');
+    const digits = intlPhone(m.telefono).replace(/\D/g, '');
     if (digits.length >= 8 && digits.length <= 15) {
       const wa = h('a', {
         class: 'btn-wa', target: '_blank', rel: 'noopener noreferrer',
