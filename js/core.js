@@ -24,10 +24,13 @@
   const safeHttp = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
   const safeAvatar = u => { const s = safeHttp(u); return s && new URL(s).hostname.endsWith('.googleusercontent.com') ? s : ''; };
 
+  /* Los correos no distinguen mayúsculas: se comparan normalizados */
+  const sameEmail = (a, b) => !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
   const info = u => {
     const m = u.user_metadata || {};
     const name = m.full_name || m.name || (u.email || 'cliente').split('@')[0];
-    return { name, photo: safeAvatar(m.avatar_url || m.picture), isAdmin: u.email === cfg.ADMIN_EMAIL };
+    return { name, photo: safeAvatar(m.avatar_url || m.picture), isAdmin: sameEmail(u.email, cfg.ADMIN_EMAIL) };
   };
 
   let tt;
