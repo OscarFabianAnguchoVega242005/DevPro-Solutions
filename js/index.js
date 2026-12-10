@@ -276,7 +276,11 @@
         h('div', { class: 'app-foot' },
           h('span', { class: 'app-date', text: date ? 'Publicada · ' + date : '' }),
           !on ? h('span', { class: 'app-na', text: 'No disponible por ahora' })
-          : url ? h('a', { class: 'btn main app-dl', href: url, rel: 'noopener noreferrer', 'aria-label': `Descargar ${a.nombre} (APK)` }, dlIcon(), 'Descargar APK')
+          /* Se descarga desde el propio dominio (/descargar, ver functions/descargar.js)
+             para que Android lo baje sin abrir GitHub ni salir de la página. */
+          : url ? h('a', { class: 'btn main app-dl', href: a.id != null ? `/descargar?id=${encodeURIComponent(a.id)}` : url,
+                           download: '', rel: 'noopener noreferrer',
+                           onclick: () => toast(`Descarga iniciada. Abre el APK de ${a.nombre} cuando termine.`), 'aria-label': `Descargar ${a.nombre} (APK)` }, dlIcon(), 'Descargar APK')
               : h('span', { class: 'app-na', text: 'Descarga no disponible' })));
     }));
   }
