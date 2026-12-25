@@ -59,7 +59,7 @@ async function handle({ request, env }) {
 
   let apkUrl;
   try { apkUrl = new URL(app.apk_url); } catch { return fail('Descarga no disponible.', 404); }
-  if (apkUrl.protocol !== 'https:' && apkUrl.protocol !== 'http:') return fail('Descarga no disponible.', 404);
+  if (apkUrl.protocol !== 'https:') return fail('Descarga no disponible.', 404);
 
   /* 2) Traer el APK (reenviando Range para que el gestor de descargas pueda reanudar) */
   const upHeaders = {};

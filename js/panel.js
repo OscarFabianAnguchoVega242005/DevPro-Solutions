@@ -267,6 +267,16 @@
   const dd = $('#detail');
   dd.addEventListener('click', e => { if (e.target === dd) dd.close(); });
 
+  /* ── tema de temporada: el mismo que la web, también en vivo ── */
+  async function loadTema() {
+    const { data, error } = await sb.from('configuracion').select('valor').eq('clave', 'tema').maybeSingle();
+    if (!error && window.TemaWeb) TemaWeb.recibir(data ? data.valor : null);
+  }
+  loadTema();
+  sb.channel('tema-panel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'configuracion' }, loadTema)
+    .subscribe();
+
   onUser(u => {
     if (!u) { location.href = 'index.html'; return; }
     if (bootId === u.id) return;

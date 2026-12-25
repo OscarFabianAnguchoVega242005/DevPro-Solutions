@@ -209,9 +209,11 @@
   const WA_TEXT = '¡Hola! Vengo de la página de DevPro Solutions y quiero información sobre un proyecto.';
 
   async function loadConfig() {
-    const { data, error } = await sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp']);
+    const { data, error } = await sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp', 'tema']);
     if (error) return;
     const cfgRows = Object.fromEntries((data || []).map(r => [r.clave, r.valor]));
+
+    if (window.TemaWeb) TemaWeb.recibir(cfgRows.tema);      /* tema de temporada */
 
     if (cfgRows['footer_año']) $('#year').textContent = cfgRows['footer_año'];
 

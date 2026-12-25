@@ -602,7 +602,7 @@
   const TITLES = {
     solicitudes: { t: 'Solicitudes', s: 'Gestiona los mensajes de tus clientes' },
     apps: { t: 'Mini Apps', s: 'Publica apps Android para tus clientes' },
-    config: { t: 'Configuración', s: 'Año del footer, disponibilidad y WhatsApp' }
+    config: { t: 'Configuración', s: 'Año del footer, disponibilidad, WhatsApp y temas' }
   };
   function showView(v) {
     document.querySelectorAll('.view').forEach(s => { s.hidden = s.dataset.view !== v; });
@@ -677,6 +677,7 @@
 
     $('#inputYear').value = new Date().getFullYear();
     loadMsgs(); loadYear(); loadDisp(); loadWa(); loadApps();
+    App.initTemas(setCfg);
     if (i.isAdmin) realtime();
   }
 
