@@ -337,9 +337,19 @@
   }
 
   /* ── configuración ── */
+  /* Año del pie: "manual:AAAA" = fijado a mano; cualquier otro valor = automático */
+  const anioActual = () => Temas.hoy().slice(0, 4);
+  function pintarAnio(valor) {
+    const m = /^manual:(\d{4})$/.exec(valor || ''), s = $('#yearEstado'), y = m ? m[1] : anioActual();
+    $('#inputYear').value = y;
+    $('#autoYear').hidden = !m;
+    s.className = 'toggle-status ' + (m ? 'off' : 'on');
+    s.textContent = m ? `✏️ Manual: fijo en ${y}, no cambia solo` : `🟢 Automático: ahora muestra ${y}`;
+  }
   async function loadYear() {
-    const { data } = await sb.from('configuracion').select('valor').eq('clave', 'footer_año').maybeSingle();
-    if (data && data.valor) $('#inputYear').value = data.valor;
+    const { data, error } = await sb.from('configuracion').select('valor').eq('clave', 'footer_año').maybeSingle();
+    if (error) { $('#yearEstado').textContent = 'No se pudo leer el año guardado'; return; }
+    pintarAnio(data && data.valor);
   }
   /* Actualiza la clave; si la fila no existía, la crea. true solo si la BD confirmó. */
   async function setCfg(clave, valor) {
@@ -351,9 +361,15 @@
   }
   async function saveYear() {
     const val = $('#inputYear').value.trim();
-    if (!/^\d{4}$/.test(val)) { toast('Año inválido', 'err'); return; }
-    if (!await setCfg('footer_año', val)) { toast('No se pudo guardar el año', 'err'); return; }
-    toast('Año actualizado a ' + val);
+    if (!/^20[2-9]\d$/.test(val)) { toast('Año inválido (entre 2020 y 2099)', 'err'); return; }
+    if (!await setCfg('footer_año', 'manual:' + val)) { toast('No se pudo guardar el año', 'err'); return; }
+    pintarAnio('manual:' + val);
+    toast('Año fijado en ' + val);
+  }
+  async function autoYear() {
+    if (!await setCfg('footer_año', anioActual())) { toast('No se pudo guardar el año', 'err'); return; }
+    pintarAnio('');
+    toast('El año vuelve a actualizarse solo');
   }
   async function loadDisp() {
     const { data } = await sb.from('configuracion').select('valor').eq('clave', 'disponible').maybeSingle();
@@ -638,6 +654,7 @@
       e.preventDefault(); s.focus();
     });
     $('#saveYear').addEventListener('click', saveYear);
+    $('#autoYear').addEventListener('click', autoYear);
     $('#inputYear').addEventListener('keydown', e => { if (e.key === 'Enter') saveYear(); });
     $('#toggleDisponible').addEventListener('change', e => saveDisp(e.target.checked));
     $('#saveWa').addEventListener('click', saveWa);
@@ -675,7 +692,6 @@
     if (i.photo) { ph.src = i.photo; ph.hidden = false; fb.hidden = true; }
     else { ph.hidden = true; fb.hidden = false; fb.textContent = i.name.charAt(0).toUpperCase(); }
 
-    $('#inputYear').value = new Date().getFullYear();
     loadMsgs(); loadYear(); loadDisp(); loadWa(); loadApps();
     App.initTemas(setCfg);
     if (i.isAdmin) realtime();

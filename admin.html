@@ -170,11 +170,13 @@
           <div class="panel cfg-card">
             <span class="cfg-ico" aria-hidden="true">📅</span>
             <h2>Año del pie de página</h2>
-            <p>Se muestra en el footer de la web: «© 2026 · Soluciones tecnológicas a tu medida».</p>
+            <p>Cambia solo cada 1 de enero (hora de Colombia). Si alguna vez falla, escribe el año y fíjalo a mano; con «Volver a automático» cambia solo otra vez.</p>
+            <div class="toggle-status" id="yearEstado" role="status">Cargando…</div>
             <div class="config-year">
               <label for="inputYear">Año</label>
               <input type="number" id="inputYear" min="2020" max="2099" value="2026">
-              <button type="button" class="btn-save" id="saveYear">Guardar</button>
+              <button type="button" class="btn-save" id="saveYear">Fijar año</button>
+              <button type="button" class="btn-tb" id="autoYear" hidden>Volver a automático</button>
             </div>
           </div>
           <div class="panel cfg-card">

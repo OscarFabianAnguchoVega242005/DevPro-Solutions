@@ -208,6 +208,15 @@
      --------------------------------------------------------------------------- */
   const WA_TEXT = '¡Hola! Vengo de la página de DevPro Solutions y quiero información sobre un proyecto.';
 
+  /* Año del pie: el actual en Colombia, salvo que el admin haya fijado uno a mano
+     ("manual:2026"). Un año suelto guardado antes de este cambio cuenta como automático. */
+  let pie = '';
+  const pintarPie = () => {
+    const m = /^manual:(\d{4})$/.exec(pie), y = m ? m[1] : Temas.hoy().slice(0, 4), el = $('#year');
+    if (el.textContent !== y) el.textContent = y;
+  };
+  pintarPie(); setInterval(pintarPie, 30000);      /* cambia solo aunque la página siga abierta */
+
   async function loadConfig() {
     const { data, error } = await sb.from('configuracion').select('clave,valor').in('clave', ['footer_año', 'disponible', 'whatsapp', 'tema']);
     if (error) return;
@@ -215,7 +224,7 @@
 
     if (window.TemaWeb) TemaWeb.recibir(cfgRows.tema);      /* tema de temporada */
 
-    if (cfgRows['footer_año']) $('#year').textContent = cfgRows['footer_año'];
+    pie = cfgRows['footer_año'] || ''; pintarPie();
 
     if ('disponible' in cfgRows) {
       const ok = cfgRows.disponible === 'true';
