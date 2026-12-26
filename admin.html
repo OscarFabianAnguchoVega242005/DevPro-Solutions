@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
 <script src="js/core.js" defer></script>
 <script src="js/temas.js" defer></script>
+<script src="js/temas-arte.js" defer></script>
 <script src="js/admin-temas.js" defer></script>
 <script src="js/admin.js" defer></script>
 <script src="js/pais.js" defer></script>
@@ -202,10 +203,9 @@
 
         <section class="panel temas-panel" aria-labelledby="temasTitulo">
           <div class="panel-head"><h2 id="temasTitulo">🎨 Temas de la página</h2><span class="panel-sub">Hora de Colombia</span></div>
-          <p class="temas-intro">Cambia el diseño de la web en fechas especiales. «Predeterminado» usa la fecha de la festividad y se repite cada año; «Personalizado» usa las fechas que elijas; «Poner ya» lo activa ahora mismo. Al terminar el plazo, la web vuelve sola a su diseño original.</p>
+          <p class="temas-intro">Cada fecha tiene su propia escena y composición sobre el fondo de tu web. Todos los temas se activan solos en su fecha predeterminada, cada año. «Personalizado» usa otras fechas por una vez, «Poner ya» lo activa ahora mismo y «Apagar esta vez» lo quita solo en esta ocasión: el año siguiente vuelve. Al terminar el plazo, la web regresa sola a su diseño original.</p>
           <div class="temas-estado">
             <p id="temasEstado" role="status">Cargando…</p>
-            <button type="button" class="btn-tb" id="temasTodos">Programar todos</button>
             <button type="button" class="btn-tb" id="temasOriginal">Volver al original</button>
           </div>
           <div class="temas-grid" id="temasGrid"></div>

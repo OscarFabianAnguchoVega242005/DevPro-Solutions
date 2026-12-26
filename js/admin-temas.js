@@ -38,22 +38,18 @@
     }
   }
 
-  /* Programar un tema quita el «original fijado», que si no bloquearía las fechas */
-  const soltarOriginal = c => { if (c.ahora && c.ahora.id === 'original') c.ahora = null; };
-
-  const programar = (id, p) => guardar(c => { c.prog[id] = p; soltarOriginal(c); },
-    p.modo === 'auto' ? `📅 ${nombre(id)}: programado cada año` : `📅 ${nombre(id)}: del ${dia(p.desde)} al ${dia(p.hasta)}`);
+  const predeterminado = id => guardar(c => { delete c.prog[id]; delete c.pausa[id]; }, `📅 ${nombre(id)}: en su fecha, todos los años`);
+  const personalizar = (id, desde, hasta) => guardar(c => { c.prog[id] = { modo: 'fechas', desde, hasta }; }, `📅 ${nombre(id)}: del ${dia(desde)} al ${dia(hasta)}`);
   const ponerYa = (id, hasta) => guardar(c => { c.ahora = { id, hasta }; }, `⚡ ${nombre(id)} ya está en la web`);
-  const quitar = id => guardar(c => { delete c.prog[id]; if (c.ahora && c.ahora.id === id) c.ahora = null; }, `${nombre(id)}: desactivado`);
+  const apagar = id => guardar(c => T.apagar(c, id), `${nombre(id)}: apagado por esta vez`);
 
+  /* Apaga lo que se esté viendo hoy; las próximas fechas siguen en pie */
   function original() {
-    const ahora = T.activo(cfg);
-    if (!ahora.id) { toast('La web ya está con el diseño original'); return; }
-    if (ahora.via === 'ahora') {
-      const sin = T.activo({ ...cfg, ahora: null });
-      if (!sin.id) { guardar(c => { c.ahora = null; }, 'La web volvió al diseño original'); return; }
-    }
-    guardar(c => { c.ahora = { id: 'original', hasta: null }; }, 'Diseño original fijado. Las fechas programadas quedan en pausa.');
+    if (!T.activo(cfg).id) { toast('La web ya está con el diseño original'); return; }
+    guardar(c => {
+      c.ahora = null;
+      for (let i = 0, a; i < T.LISTA.length * 2 && (a = T.activo(c)).id; i++) T.apagar(c, a.id);
+    }, 'La web volvió al diseño original');
   }
 
   /* ── formularios de cada tarjeta ── */
@@ -69,7 +65,7 @@
       if (!T.esFecha(d.value) || !T.esFecha(a.value)) { toast('Elige las dos fechas', 'err'); return; }
       if (d.value > a.value) { toast('La fecha final debe ser igual o posterior a la inicial', 'err'); return; }
       if (a.value < T.hoy()) { toast('Esas fechas ya pasaron', 'err'); return; }
-      programar(t.id, { modo: 'fechas', desde: d.value, hasta: a.value });
+      personalizar(t.id, d.value, a.value);
     }, h('div', { class: 'fila' }, campo('Desde', d), campo('Hasta (incluido)', a)), guardarBtn('Programar estas fechas'));
   }
 
@@ -81,10 +77,10 @@
 
   function formEditar(t, mini) {
     const v = T.tema(cfg, t.id), col = {};
-    const muestra = () => pintarMini(mini, { ...v, a: col.a.value, c: col.c.value, p: col.p.value });
+    const muestra = () => pintarMini(mini, { ...v, a: col.a.value, c: col.c.value, p: col.p.value, adorno: adorno.checked });
     for (const k of ['a', 'c', 'p']) col[k] = h('input', { type: 'color', value: v[k], oninput: muestra });
     const saludo = h('input', { class: 'aa-input', maxlength: '80', value: v.saludo, placeholder: 'Vacío = sin saludo' });
-    const efecto = h('input', { type: 'checkbox' }), adorno = h('input', { type: 'checkbox' });
+    const efecto = h('input', { type: 'checkbox' }), adorno = h('input', { type: 'checkbox', onchange: () => muestra() });
     efecto.checked = !!v.efecto; adorno.checked = !!v.adorno;
     return form(() => guardar(c => {
       const e = {};
@@ -94,58 +90,62 @@
       if (!adorno.checked) e.adorno = false;
       if (Object.keys(e).length) c.edit[t.id] = e; else delete c.edit[t.id];
     }, `${t.nombre}: cambios guardados`),
-    h('div', { class: 'fila' }, campo('Principal', col.a), campo('Secundario', col.c), campo('Acento', col.p)),
+    h('div', { class: 'fila' }, campo('Color 1', col.a), campo('Color 2', col.c), campo('Color 3', col.p)),
     campo('Saludo de la portada', saludo),
-    h('label', { class: 'tema-check' }, efecto, 'Efecto animado de fondo'),
-    h('label', { class: 'tema-check' }, adorno, 'Guirnalda bajo el menú'),
+    h('label', { class: 'tema-check' }, efecto, 'Efecto animado (nieve, corazones, confeti…)'),
+    h('label', { class: 'tema-check' }, adorno, 'Escena ilustrada (dibujos de la portada, tarjetas y pie)'),
     h('div', { class: 'aa-actions' }, guardarBtn('Guardar cambios'),
       cfg.edit[t.id] ? h('button', { type: 'button', class: 'btn-tb', text: 'Restablecer', onclick: () => guardar(c => { delete c.edit[t.id]; }, `${t.nombre}: diseño restablecido`) }) : null));
   }
 
+  /* Miniatura: el fondo de la web con los adornos reales del tema */
   function pintarMini(el, t) {
-    for (const [k, v] of Object.entries(T.variables(t))) el.style.setProperty(k, v);
+    for (const k of ['a', 'c', 'p']) el.style.setProperty('--tema-' + k, t[k]);
+    const A = window.TemaArte;
+    el.replaceChildren(h('b', { text: t.nombre }), t.adorno ? A.tira(t) : '');
   }
 
   /* ── tarjetas ── */
+  const apagado = id => (cfg.pausa[id] || '') >= T.rangoAuto(id)[1];
+  const propia = id => { const p = cfg.prog[id]; return !!p && p.hasta >= T.hoy(); };   /* personalizada sin terminar */
+
   function chip(id, act) {
     if (act.id === id) {
       const fin = act.via === 'ahora' ? (act.hasta ? `hasta el ${momento(act.hasta)}` : 'hasta que lo quites') : `hasta el ${dia(act.hasta)}`;
       return h('p', { class: 'tema-chip on', text: `● Activo ${fin}` });
     }
     const r = T.rango(cfg, id);
-    if (!r) return h('p', { class: 'tema-chip', text: 'Sin programar' });
-    if (r[1] < T.hoy()) return h('p', { class: 'tema-chip', text: `Terminó el ${dia(r[1])}` });
-    return h('p', { class: 'tema-chip prog', text: `Programado: ${dia(r[0])} – ${dia(r[1])}` });
+    if (apagado(id)) return h('p', { class: 'tema-chip', text: `Apagado por esta vez. Vuelve solo el ${dia(r[0])}` });
+    return h('p', { class: 'tema-chip cita', text: `Programado: ${dia(r[0])} – ${dia(r[1])}` });
   }
 
   function tarjeta(t, act) {
-    const v = T.tema(cfg, t.id), p = cfg.prog[t.id], auto = T.rangoAuto(t.id);
-    const mini = h('div', { class: 'tema-mini', 'aria-hidden': 'true' }, h('b', { text: `${t.emoji} ${t.nombre}` }), h('span', { text: 'Botón' }));
+    const v = T.tema(cfg, t.id), auto = T.rangoAuto(t.id);
+    const mini = h('div', { class: 'tema-mini', 'aria-hidden': 'true' });
     pintarMini(mini, v);
     const panel = abierto && abierto.id === t.id ? abierto.que : '';
     const abre = (que, txt, mas = {}) => h('button', {
       type: 'button', class: 'btn-tb', text: txt, 'aria-expanded': panel === que ? 'true' : 'false', ...mas,
       onclick: () => { abierto = panel === que ? null : { id: t.id, que }; pintar(); }
     });
-    const enUso = p || (act.via === 'ahora' && act.id === t.id);
+    const encendido = act.id === t.id || propia(t.id) || !apagado(t.id);
     return h('article', { class: 'tema' + (act.id === t.id ? ' activo' : ''), 'aria-label': t.nombre }, mini,
       h('div', { class: 'tema-cuerpo' },
         chip(t.id, act),
         h('p', { class: 'tema-cuando', text: `Predeterminado: ${dia(auto[0])} – ${dia(auto[1])}. ${t.cuando}.` }),
         h('div', { class: 'tema-btns' },
-          h('button', { type: 'button', class: 'btn-tb', text: '📅 Predeterminado', 'aria-pressed': p && p.modo === 'auto' ? 'true' : 'false', onclick: () => programar(t.id, { modo: 'auto' }) }),
-          abre('fechas', '🗓️ Personalizado', { 'aria-pressed': p && p.modo === 'fechas' ? 'true' : 'false' }),
+          h('button', { type: 'button', class: 'btn-tb', text: '📅 Predeterminado', 'aria-pressed': !propia(t.id) && !apagado(t.id) ? 'true' : 'false', onclick: () => predeterminado(t.id) }),
+          abre('fechas', '🗓️ Personalizado', { 'aria-pressed': propia(t.id) ? 'true' : 'false' }),
           abre('ya', '⚡ Poner ya'),
           abre('editar', '✏️ Editar'),
           h('a', { class: 'btn-tb', href: `index.html?tema=${t.id}`, target: '_blank', rel: 'noopener', text: '👁 Vista previa' }),
-          enUso ? h('button', { type: 'button', class: 'btn-tb danger', text: 'Quitar', onclick: () => quitar(t.id) }) : null),
+          encendido ? h('button', { type: 'button', class: 'btn-tb danger', text: 'Apagar esta vez', onclick: () => apagar(t.id) }) : null),
         panel === 'fechas' ? formFechas(t) : panel === 'ya' ? formYa(t) : panel === 'editar' ? formEditar(t, mini) : null));
   }
 
   function pintar() {
-    const act = T.activo(cfg), fijo = cfg.ahora && cfg.ahora.id === 'original';
-    $('#temasEstado').replaceChildren('Ahora mismo la web muestra: ', h('b', { text: act.id ? nombre(act.id) : 'Diseño original' }),
-      fijo ? ' (fijado: las fechas programadas están en pausa hasta que programes un tema)' : '');
+    const act = T.activo(cfg);
+    $('#temasEstado').replaceChildren('Ahora mismo la web muestra: ', h('b', { text: act.id ? nombre(act.id) : 'Diseño original' }));
     $('#temasGrid').replaceChildren(...T.LISTA.map(t => tarjeta(t, act)));
   }
 
@@ -157,10 +157,6 @@
     if (listo) return;
     listo = true;
     $('#temasOriginal').addEventListener('click', original);
-    $('#temasTodos').addEventListener('click', () => guardar(c => {
-      for (const t of T.LISTA) if (!c.prog[t.id]) c.prog[t.id] = { modo: 'auto' };
-      soltarOriginal(c);
-    }, '📅 Todos los temas quedan programados cada año'));
     /* al llegar o terminar una fecha, el estado se actualiza solo (sin cerrar formularios) */
     setInterval(() => { if (!document.hidden && !abierto && !ocupado) pintar(); }, 60000);
   };

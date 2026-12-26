@@ -182,14 +182,12 @@
   const x = cv.getContext('2d', { alpha: false });
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const lowQ = innerWidth < 760;
-  /* Paleta del fondo: [principal, secundario, acento, apoyo, blanco]. Los elementos
-     guardan el NÚMERO de color, así un tema de temporada la cambia sin reiniciar nada. */
-  const ORIGINAL = ['#a855f7', '#06b6d4', '#ec4899', '#7c3aed'], BLANCO = '#f0f4ff';
-  let PAL = [], RGB = [], SPR = [], FONDO = '#07090f';
+  const COLORS = ['#a855f7', '#06b6d4', '#ec4899', '#7c3aed', '#f0f4ff'];
   const rand = (a, b) => Math.random() * (b - a) + a;
 
   /* Sprites de brillo pre-renderizados: evita crear gradientes radiales cada frame
      (era el mayor coste del fondo). */
+  const SPR = {};
   const hexRgb = h => { const n = parseInt(h.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };
   const glow = rgb => {
     const R = 64, c = document.createElement('canvas'); c.width = c.height = R * 2;
@@ -199,36 +197,32 @@
     g.fillStyle = grd; g.fillRect(0, 0, R * 2, R * 2);
     return c;
   };
-  const setPal = p => {
-    PAL = [...(p ? p.colores : ORIGINAL), BLANCO];
-    FONDO = p ? p.fondo : '#07090f';
-    RGB = PAL.map(hexRgb); SPR = RGB.map(glow);
-  };
-  setPal(window.TemaWeb ? TemaWeb.paleta() : null);
+  for (const h of COLORS) SPR[h] = glow(hexRgb(h));
+  for (const s of ['168,85,247', '6,182,212', '236,72,153', '124,58,237']) SPR[s] = glow(s);
 
   const stars = Array.from({ length: lowQ ? 90 : 200 }, () => ({
     x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + .4,
     o: Math.random() * .6 + .4, ts: Math.random() * .02 + .005, to: rand(0, 6.28),
-    d: Math.random() * 3 + 1, c: Math.floor(Math.random() * 5), px: 0, py: 0,
+    d: Math.random() * 3 + 1, c: COLORS[Math.floor(Math.random() * 5)], px: 0, py: 0,
     vx: (Math.random() - .5) * .00024, vy: (Math.random() - .5) * .00024
   }));
   const nebulas = [
-    { x: .15, y: .2, rx: 460, ry: 340, c: 0, a: .10, ph: 0, sp: .0003 },
-    { x: .85, y: .7, rx: 520, ry: 380, c: 1, a: .085, ph: 2.1, sp: .0004 },
-    { x: .5, y: .45, rx: 420, ry: 460, c: 2, a: .075, ph: 4.2, sp: .00035 },
-    { x: .2, y: .8, rx: 340, ry: 280, c: 3, a: .09, ph: 1.05, sp: .00025 },
-    { x: .8, y: .15, rx: 430, ry: 300, c: 1, a: .07, ph: 3.3, sp: .00045 }
+    { x: .15, y: .2, rx: 460, ry: 340, c: '168,85,247', a: .10, ph: 0, sp: .0003 },
+    { x: .85, y: .7, rx: 520, ry: 380, c: '6,182,212', a: .085, ph: 2.1, sp: .0004 },
+    { x: .5, y: .45, rx: 420, ry: 460, c: '236,72,153', a: .075, ph: 4.2, sp: .00035 },
+    { x: .2, y: .8, rx: 340, ry: 280, c: '124,58,237', a: .09, ph: 1.05, sp: .00025 },
+    { x: .8, y: .15, rx: 430, ry: 300, c: '6,182,212', a: .07, ph: 3.3, sp: .00045 }
   ];
   const ribbons = [
-    { y: .1, amp: 80, f: .003, c: 0, sp: .0008 },
-    { y: .35, amp: 60, f: .004, c: 1, sp: .001 },
-    { y: .65, amp: 70, f: .0035, c: 2, sp: .0009 },
-    { y: .85, amp: 50, f: .005, c: 3, sp: .0007 }
+    { y: .1, amp: 80, f: .003, c: '168,85,247', sp: .0008 },
+    { y: .35, amp: 60, f: .004, c: '6,182,212', sp: .001 },
+    { y: .65, amp: 70, f: .0035, c: '236,72,153', sp: .0009 },
+    { y: .85, amp: 50, f: .005, c: '124,58,237', sp: .0007 }
   ];
   const floaters = Array.from({ length: lowQ ? 12 : 28 }, () => ({
     x: rand(-.5, 1.5), y: Math.random(), vx: (Math.random() - .5) * .0003,
     vy: -(Math.random() * .0003 + .0001), r: Math.random() * 2.5 + .5,
-    o: Math.random() * .4 + .3, c: Math.floor(Math.random() * 3),
+    o: Math.random() * .4 + .3, c: COLORS[Math.floor(Math.random() * 3)],
     ph: rand(0, 6.28), ps: Math.random() * .03 + .01
   }));
   const shooters = [];
@@ -240,7 +234,7 @@
 
   const spawnShooter = () => {
     if (shooters.length > 3) return;
-    shooters.push({ x: rand(0, W), y: rand(0, H * .4), vx: rand(4, 10) * (Math.random() > .5 ? 1 : -1), vy: rand(2, 5), life: 1, len: rand(60, 140), c: Math.floor(Math.random() * 4) });
+    shooters.push({ x: rand(0, W), y: rand(0, H * .4), vx: rand(4, 10) * (Math.random() > .5 ? 1 : -1), vy: rand(2, 5), life: 1, len: rand(60, 140), c: COLORS[Math.floor(Math.random() * 4)] });
   };
 
   /* Da la vuelta un valor dentro de [-m, H+m] para que nada desaparezca al hacer scroll */
@@ -252,7 +246,7 @@
     const s = 45, ch = Math.ceil(H + HH * 2);
     hexCv = document.createElement('canvas'); hexCv.width = W; hexCv.height = ch;
     const g = hexCv.getContext('2d');
-    g.strokeStyle = PAL[0]; g.lineWidth = .6; g.beginPath();
+    g.strokeStyle = 'rgba(168,85,247,1)'; g.lineWidth = .6; g.beginPath();
     for (let col = -1; col < W / (s * 1.5) + 2; col++) {
       for (let row = -1; row < ch / HH + 2; row++) {
         const px = col * s * 1.5, py = row * HH + (col % 2 === 0 ? 0 : HH / 2);
@@ -286,7 +280,7 @@
     const dt = last ? Math.min(3, (ts - last) / 16.67) : 1; last = ts;
     t += .016 * dt;
     x.globalCompositeOperation = 'source-over';
-    x.fillStyle = FONDO; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
     x.globalCompositeOperation = 'lighter';
 
     /* Nebulosas (sprite pre-renderizado) */
@@ -305,8 +299,7 @@
     for (const r of ribbons) {
       const baseY = wrap(r.y * H - sx * .15, 100);
       const g = x.createLinearGradient(0, baseY - 40, 0, baseY + 40);
-      const rc = RGB[r.c];
-      g.addColorStop(0, `rgba(${rc},0)`); g.addColorStop(.5, `rgba(${rc},0.13)`); g.addColorStop(1, `rgba(${rc},0)`);
+      g.addColorStop(0, `rgba(${r.c},0)`); g.addColorStop(.5, `rgba(${r.c},0.13)`); g.addColorStop(1, `rgba(${r.c},0)`);
       x.fillStyle = g; x.beginPath(); x.moveTo(0, baseY);
       for (let px = 0; px <= W + 8; px += 8) {
         x.lineTo(px, baseY + Math.sin(px * r.f + t * r.sp * 1000) * r.amp + Math.sin(px * r.f * 1.7 + t * r.sp * 800 + 1) * r.amp * .4);
@@ -348,11 +341,11 @@
           const b = stars[j], dx = a.px - b.px, dy = a.py - b.py, d2 = dx * dx + dy * dy;
           if (d2 < 40000) {
             const d = Math.sqrt(d2), al = (1 - d / 200) * .35;
-            x.strokeStyle = `rgba(${RGB[0]},${Math.max(0, al)})`;
+            x.strokeStyle = `rgba(168,85,247,${Math.max(0, al)})`;
             x.beginPath(); x.moveTo(a.px, a.py); x.lineTo(b.px, b.py); x.stroke();
             if (!still && edge++ % 3 === 0) {   /* punto de luz que recorre la línea */
               const p = (t * .25 + ((i * 7 + j * 13) % 10) / 10) % 1;
-              x.globalAlpha = Math.min(1, al * 3); x.fillStyle = PAL[a.c];
+              x.globalAlpha = Math.min(1, al * 3); x.fillStyle = a.c;
               x.beginPath(); x.arc(a.px + (b.px - a.px) * p, a.py + (b.py - a.py) * p, 1.8, 0, TAU); x.fill();
               x.globalAlpha = 1;
             }
@@ -364,7 +357,7 @@
     /* Estrellas (las atraídas por el ratón crecen y brillan) */
     for (const s of stars) {
       const tw = Math.sin(s.to) * .4 + .6, g = s.g || 0;
-      x.globalAlpha = Math.min(1, s.o * tw + g * .5); x.fillStyle = PAL[s.c];
+      x.globalAlpha = Math.min(1, s.o * tw + g * .5); x.fillStyle = s.c;
       x.beginPath(); x.arc(s.px, s.py, s.r * tw * (1 + g * .9), 0, TAU); x.fill();
       if (s.r > 1.2 || g > .25) {
         x.globalAlpha = Math.min(1, s.o * tw * .35 + g * .3);
@@ -378,7 +371,7 @@
       f.x += f.vx * dt; f.y += f.vy * dt; f.ph += f.ps * dt;
       if (f.y < -.05) { f.y = 1.05; f.x = rand(-.1, 1.1); }
       if (f.x < -.1 || f.x > 1.1) f.vx *= -1;
-      x.globalAlpha = f.o * (.7 + Math.sin(f.ph) * .3); x.fillStyle = PAL[f.c];
+      x.globalAlpha = f.o * (.7 + Math.sin(f.ph) * .3); x.fillStyle = f.c;
       x.beginPath(); x.arc(f.x * W, wrap(f.y * H - sx * .05, 10), f.r, 0, TAU); x.fill();
     }
     x.globalAlpha = 1;
@@ -392,7 +385,7 @@
       const k = s.len / (Math.hypot(s.vx, s.vy) || 1);
       x.globalAlpha = s.life * .8;
       const g = x.createLinearGradient(s.x, s.y, s.x - s.vx * k, s.y - s.vy * k);
-      g.addColorStop(0, PAL[s.c]); g.addColorStop(1, 'transparent');
+      g.addColorStop(0, s.c); g.addColorStop(1, 'transparent');
       x.strokeStyle = g; x.lineWidth = 1.5;
       x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(s.x - s.vx * k, s.y - s.vy * k); x.stroke();
     }
@@ -401,7 +394,7 @@
     /* Brillo del cursor (el canvas es fixed: sin sumar scroll) */
     if (!lowQ && mx > -1e3) {
       x.globalAlpha = .12;
-      x.drawImage(SPR[0], mx - 200, my - 200, 400, 400);
+      x.drawImage(SPR['168,85,247'], mx - 200, my - 200, 400, 400);
       x.globalAlpha = 1;
     }
 
@@ -422,7 +415,5 @@
     if (document.hidden || still) return;
     last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
   });
-  /* La llama temas-web.js al cambiar de tema (null = colores originales) */
-  App.paletaFondo = p => { setPal(p); buildHex(); if (still) draw(performance.now()); };
   size(); draw(performance.now());
 })();
